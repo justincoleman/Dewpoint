@@ -9,7 +9,7 @@
 /* Begin PBXBuildFile section */
 		378F92999B7BCD1F084FDA45 /* ProbeKit in Frameworks */ = {isa = PBXBuildFile; productRef = A3F75079DD7116F6BA7367DC /* ProbeKit */; };
 		16429583E9CC8DBD49364B29 /* ProbeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 23A5FA62280346CECB4988D5 /* ProbeKit */; };
-		B09080C7553B4E41C50C8C69 /* MeatProbeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3D9F2C1D38A746E4C2D3D010 /* MeatProbeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B09080C7553B4E41C50C8C69 /* MeatyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3D9F2C1D38A746E4C2D3D010 /* MeatyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -18,7 +18,7 @@
 			containerPortal = 2AA1D5193478EFADEB96DA07 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 9065872DA2BAE20D4E7B3725;
-			remoteInfo = MeatProbeWidgets;
+			remoteInfo = MeatyWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -29,7 +29,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				B09080C7553B4E41C50C8C69 /* MeatProbeWidgets.appex in Embed Foundation Extensions */,
+				B09080C7553B4E41C50C8C69 /* MeatyWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -37,25 +37,25 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		35BA93688B080451C4EC633B /* MeatProbe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MeatProbe.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		3D9F2C1D38A746E4C2D3D010 /* MeatProbeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MeatProbeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		378C57F62F8B0FF42C20CC77 /* MeatProbe-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MeatProbe-Info.plist"; sourceTree = "<group>"; };
-		8459D951738E287C8E31FEAC /* MeatProbeWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MeatProbeWidgets-Info.plist"; sourceTree = "<group>"; };
-		5C1E7A90B3D24F6881A2C4E7 /* MeatProbeWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MeatProbeWidgets.entitlements; sourceTree = "<group>"; };
-		3DAEA7CDAFE69CF8549345D5 /* MeatProbe.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MeatProbe.entitlements; sourceTree = "<group>"; };
+		35BA93688B080451C4EC633B /* Meaty.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Meaty.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3D9F2C1D38A746E4C2D3D010 /* MeatyWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MeatyWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		378C57F62F8B0FF42C20CC77 /* Meaty-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Meaty-Info.plist"; sourceTree = "<group>"; };
+		8459D951738E287C8E31FEAC /* MeatyWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MeatyWidgets-Info.plist"; sourceTree = "<group>"; };
+		5C1E7A90B3D24F6881A2C4E7 /* MeatyWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MeatyWidgets.entitlements; sourceTree = "<group>"; };
+		3DAEA7CDAFE69CF8549345D5 /* Meaty.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Meaty.entitlements; sourceTree = "<group>"; };
 		BB5E3BD319C1C4F5B0141FC2 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		0804AE0A17EF63BC74043B4A /* THIRD_PARTY_NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = THIRD_PARTY_NOTICES.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		C624CD3620FBDD07BB1ACCA4 /* MeatProbe */ = {
+		C624CD3620FBDD07BB1ACCA4 /* Meaty */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MeatProbe;
+			path = Meaty;
 			sourceTree = "<group>";
 		};
-		6BD2B212582F8739F90A155C /* MeatProbeWidgets */ = {
+		6BD2B212582F8739F90A155C /* MeatyWidgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MeatProbeWidgets;
+			path = MeatyWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -85,8 +85,8 @@
 			children = (
 				BB5E3BD319C1C4F5B0141FC2 /* README.md */,
 				0804AE0A17EF63BC74043B4A /* THIRD_PARTY_NOTICES.md */,
-				C624CD3620FBDD07BB1ACCA4 /* MeatProbe */,
-				6BD2B212582F8739F90A155C /* MeatProbeWidgets */,
+				C624CD3620FBDD07BB1ACCA4 /* Meaty */,
+				6BD2B212582F8739F90A155C /* MeatyWidgets */,
 				3D5FCC59795177A270014FA9 /* Config */,
 				0B9C2D9458C0B4FFBB6907A0 /* Products */,
 			);
@@ -95,10 +95,10 @@
 		3D5FCC59795177A270014FA9 /* Config */ = {
 			isa = PBXGroup;
 			children = (
-				378C57F62F8B0FF42C20CC77 /* MeatProbe-Info.plist */,
-				8459D951738E287C8E31FEAC /* MeatProbeWidgets-Info.plist */,
-				3DAEA7CDAFE69CF8549345D5 /* MeatProbe.entitlements */,
-				5C1E7A90B3D24F6881A2C4E7 /* MeatProbeWidgets.entitlements */,
+				378C57F62F8B0FF42C20CC77 /* Meaty-Info.plist */,
+				8459D951738E287C8E31FEAC /* MeatyWidgets-Info.plist */,
+				3DAEA7CDAFE69CF8549345D5 /* Meaty.entitlements */,
+				5C1E7A90B3D24F6881A2C4E7 /* MeatyWidgets.entitlements */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -106,8 +106,8 @@
 		0B9C2D9458C0B4FFBB6907A0 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				35BA93688B080451C4EC633B /* MeatProbe.app */,
-				3D9F2C1D38A746E4C2D3D010 /* MeatProbeWidgets.appex */,
+				35BA93688B080451C4EC633B /* Meaty.app */,
+				3D9F2C1D38A746E4C2D3D010 /* MeatyWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -115,9 +115,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		83FEE0902FADCFF16D6C9736 /* MeatProbe */ = {
+		83FEE0902FADCFF16D6C9736 /* Meaty */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B34A4F9F027FD448E2EF2494 /* Build configuration list for PBXNativeTarget "MeatProbe" */;
+			buildConfigurationList = B34A4F9F027FD448E2EF2494 /* Build configuration list for PBXNativeTarget "Meaty" */;
 			buildPhases = (
 				97E3BBC9335FFD92F7D7F4F5 /* Sources */,
 				66FA8232D592A2C1701AE455 /* Frameworks */,
@@ -130,19 +130,19 @@
 				0569C5DBE082966541D495B3 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				C624CD3620FBDD07BB1ACCA4 /* MeatProbe */,
+				C624CD3620FBDD07BB1ACCA4 /* Meaty */,
 			);
-			name = MeatProbe;
+			name = Meaty;
 			packageProductDependencies = (
 				A3F75079DD7116F6BA7367DC /* ProbeKit */,
 			);
-			productName = MeatProbe;
-			productReference = 35BA93688B080451C4EC633B /* MeatProbe.app */;
+			productName = Meaty;
+			productReference = 35BA93688B080451C4EC633B /* Meaty.app */;
 			productType = "com.apple.product-type.application";
 		};
-		9065872DA2BAE20D4E7B3725 /* MeatProbeWidgets */ = {
+		9065872DA2BAE20D4E7B3725 /* MeatyWidgets */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = ACC266B047DE0871E1D7FAE6 /* Build configuration list for PBXNativeTarget "MeatProbeWidgets" */;
+			buildConfigurationList = ACC266B047DE0871E1D7FAE6 /* Build configuration list for PBXNativeTarget "MeatyWidgets" */;
 			buildPhases = (
 				407F4223AA2AF051C41C62B6 /* Sources */,
 				A0AE5A0C3DF6370DB946C465 /* Frameworks */,
@@ -153,14 +153,14 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				6BD2B212582F8739F90A155C /* MeatProbeWidgets */,
+				6BD2B212582F8739F90A155C /* MeatyWidgets */,
 			);
-			name = MeatProbeWidgets;
+			name = MeatyWidgets;
 			packageProductDependencies = (
 				23A5FA62280346CECB4988D5 /* ProbeKit */,
 			);
-			productName = MeatProbeWidgets;
-			productReference = 3D9F2C1D38A746E4C2D3D010 /* MeatProbeWidgets.appex */;
+			productName = MeatyWidgets;
+			productReference = 3D9F2C1D38A746E4C2D3D010 /* MeatyWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -181,7 +181,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 9AC1E87A4A5FFD12E09621EE /* Build configuration list for PBXProject "MeatProbe" */;
+			buildConfigurationList = 9AC1E87A4A5FFD12E09621EE /* Build configuration list for PBXProject "Meaty" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -198,8 +198,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				83FEE0902FADCFF16D6C9736 /* MeatProbe */,
-				9065872DA2BAE20D4E7B3725 /* MeatProbeWidgets */,
+				83FEE0902FADCFF16D6C9736 /* Meaty */,
+				9065872DA2BAE20D4E7B3725 /* MeatyWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -241,7 +241,7 @@
 /* Begin PBXTargetDependency section */
 		0569C5DBE082966541D495B3 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 9065872DA2BAE20D4E7B3725 /* MeatProbeWidgets */;
+			target = 9065872DA2BAE20D4E7B3725 /* MeatyWidgets */;
 			targetProxy = 311178FEE1F198C54B6ED957 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -326,13 +326,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/MeatProbe.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Config/Meaty.entitlements;
 				ENABLE_PREVIEWS = YES;
-				INFOPLIST_FILE = "Config/MeatProbe-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Meat Probe";
+				INFOPLIST_FILE = "Config/Meaty-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Meaty";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Meat Probe reads temperatures from your thermometer over Bluetooth.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Meaty reads temperatures from your thermometer over Bluetooth.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -341,22 +341,22 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = birchtree.MeatProbe;
+				PRODUCT_BUNDLE_IDENTIFIER = birchtree.Meaty;
 			};
 			name = Debug;
 		};
 		B1D2CDB3B19ABB9C1C8F7AE9 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = Config/MeatProbeWidgets.entitlements;
-				INFOPLIST_FILE = "Config/MeatProbeWidgets-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Meat Probe";
+				CODE_SIGN_ENTITLEMENTS = Config/MeatyWidgets.entitlements;
+				INFOPLIST_FILE = "Config/MeatyWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Meaty";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = birchtree.MeatProbe.Widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = birchtree.Meaty.Widgets;
 				SKIP_INSTALL = YES;
 			};
 			name = Debug;
@@ -366,13 +366,13 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/MeatProbe.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Config/Meaty.entitlements;
 				ENABLE_PREVIEWS = YES;
-				INFOPLIST_FILE = "Config/MeatProbe-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Meat Probe";
+				INFOPLIST_FILE = "Config/Meaty-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Meaty";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Meat Probe reads temperatures from your thermometer over Bluetooth.";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Meaty reads temperatures from your thermometer over Bluetooth.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -381,22 +381,22 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = birchtree.MeatProbe;
+				PRODUCT_BUNDLE_IDENTIFIER = birchtree.Meaty;
 			};
 			name = Release;
 		};
 		AF477C728383F1029DB7B6EB /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = Config/MeatProbeWidgets.entitlements;
-				INFOPLIST_FILE = "Config/MeatProbeWidgets-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Meat Probe";
+				CODE_SIGN_ENTITLEMENTS = Config/MeatyWidgets.entitlements;
+				INFOPLIST_FILE = "Config/MeatyWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Meaty";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = birchtree.MeatProbe.Widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = birchtree.Meaty.Widgets;
 				SKIP_INSTALL = YES;
 			};
 			name = Release;
@@ -404,7 +404,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		9AC1E87A4A5FFD12E09621EE /* Build configuration list for PBXProject "MeatProbe" */ = {
+		9AC1E87A4A5FFD12E09621EE /* Build configuration list for PBXProject "Meaty" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				9EAC6A5005C0DFDB3BC04746 /* Debug */,
@@ -413,7 +413,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B34A4F9F027FD448E2EF2494 /* Build configuration list for PBXNativeTarget "MeatProbe" */ = {
+		B34A4F9F027FD448E2EF2494 /* Build configuration list for PBXNativeTarget "Meaty" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				2D877426A6211693A1CA3D54 /* Debug */,
@@ -422,7 +422,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		ACC266B047DE0871E1D7FAE6 /* Build configuration list for PBXNativeTarget "MeatProbeWidgets" */ = {
+		ACC266B047DE0871E1D7FAE6 /* Build configuration list for PBXNativeTarget "MeatyWidgets" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B1D2CDB3B19ABB9C1C8F7AE9 /* Debug */,

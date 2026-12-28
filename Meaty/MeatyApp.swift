@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct MeatProbeApp: App {
+struct MeatyApp: App {
     @State private var model = CookModel()
     @Environment(\.scenePhase) private var scenePhase
 

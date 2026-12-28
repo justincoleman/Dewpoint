@@ -4,7 +4,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct MeatProbeWidgets: WidgetBundle {
+struct MeatyWidgets: WidgetBundle {
     var body: some Widget {
         CookWidget()
         CookLiveActivity()

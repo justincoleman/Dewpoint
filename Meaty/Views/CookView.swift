@@ -21,7 +21,7 @@ struct CookView: View {
             .safeAreaInset(edge: .bottom) {
                 if model.latest != nil || model.isCooking { CookButton().padding() }
             }
-            .navigationTitle("Meat Probe")
+            .navigationTitle("Meaty")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -85,7 +85,7 @@ private struct SearchingView: View {
             ContentUnavailableView {
                 Label("Bluetooth Access Needed", systemImage: "hand.raised")
             } description: {
-                Text("Meat Probe reads your thermometer over Bluetooth. Allow it in Settings.")
+                Text("Meaty reads your thermometer over Bluetooth. Allow it in Settings.")
             } actions: {
                 OpenSettingsButton()
             }

@@ -424,9 +424,9 @@ final class CookModel {
         if !force, let scheduled = watchdogScheduledAt, Date().timeIntervalSince(scheduled) < 20 { return }
         watchdogScheduledAt = Date()
         let body = if let latest {
-            "The meat was last at \(unit.long(latest.meatCelsius)). Open Meat Probe to check on it."
+            "The meat was last at \(unit.long(latest.meatCelsius)). Open Meaty to check on it."
         } else {
-            "Open Meat Probe to check on your thermometer."
+            "Open Meaty to check on your thermometer."
         }
         alerts.scheduleWatchdog(after: Self.watchdogDelay, body: body)
     }

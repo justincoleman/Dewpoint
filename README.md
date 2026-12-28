@@ -1,4 +1,4 @@
-# Meat Probe
+# Meaty
 
 An iPhone app for the TempSpike wireless meat thermometer (sold as ThermoPro and TempPro). It reads the temperatures straight from the thermometer over Bluetooth, either from its broadcast or over a connection. There is no account, no cloud and no pairing.
 
@@ -17,8 +17,8 @@ It can't set the alarm on the booster itself. Nobody seems to have worked out th
 
 You need Xcode 26 or later and an iPhone on iOS 26 or later.
 
-1. Open `MeatProbe.xcodeproj`.
-2. Pick your iPhone as the destination and press Run. Signing uses the same team as Quick Subtitles. To change it, set the team on both targets, `MeatProbe` and `MeatProbeWidgets`. The widgets get their data through the App Group `group.birchtree.MeatProbe`. If your team can't use that name, change it in both files in `Config` that end in `.entitlements`, and in `CookSnapshot.swift`.
+1. Open `Meaty.xcodeproj`.
+2. Pick your iPhone as the destination and press Run. Signing uses the same team as Quick Subtitles. To change it, set the team on both targets, `Meaty` and `MeatyWidgets`. The widgets get their data through the App Group `group.birchtree.Meaty`. If your team can't use that name, change it in both files in `Config` that end in `.entitlements`, and in `CookSnapshot.swift`.
 3. Take the probe out of the booster, close the TempPro app, and allow Bluetooth.
 
 A thermometer whose name starts with TP96 or TP97, or that advertises the TempSpike service, is picked up by itself. For anything else, open Settings > Nearby Devices, find it by signal strength, and tap Use This Device.
@@ -53,7 +53,7 @@ Each widget except the round and inline Lock Screen ones shows the time of its r
 ## Check these first with the real thermometer
 
 1. **Temperatures.** Compare with the TempPro app or a glass of ice water (32 °F).
-2. **The TempPro app.** The thermometer stops broadcasting while an app is connected to it, so Meat Probe joins the connection instead. See whether readings continue after you quit TempPro.
+2. **The TempPro app.** The thermometer stops broadcasting while an app is connected to it, so Meaty joins the connection instead. See whether readings continue after you quit TempPro.
 3. **A dropped probe.** Put the probe out of range of the booster. If the booster keeps repeating the last temperature, the app can't tell, and would show an old number as live.
 4. **The alarm.** Set the target just above room temperature, start a cook, turn on silent mode, and warm the probe in your hand. Try it with the app open, then from another app, then with the screen dark.
 5. **The dark screen.** Start a cook, lock the iPhone for 15 minutes, then look at Settings > Reading Log. It lists each reading and whether it came in the background.
@@ -69,9 +69,9 @@ If the thermometer isn't recognized or a number looks wrong, use Copy Details on
 ## Where things are
 
 - `ProbeKit`: the decoder and the alarm rules, with tests. No Apple-only frameworks, apart from the Live Activity's data type. Run `swift test` in this folder.
-- `MeatProbe/Model`: Bluetooth scanning, notifications, the Live Activity and the app's state.
-- `MeatProbe/Views`: the screens.
-- `MeatProbeWidgets`: the widgets, and the Live Activity's Lock Screen and Dynamic Island views.
+- `Meaty/Model`: Bluetooth scanning, notifications, the Live Activity and the app's state.
+- `Meaty/Views`: the screens.
+- `MeatyWidgets`: the widgets, and the Live Activity's Lock Screen and Dynamic Island views.
 
 ## Credits
 

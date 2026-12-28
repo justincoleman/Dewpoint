@@ -85,7 +85,7 @@ public struct CookSnapshot: Codable, Equatable, Sendable {
     // MARK: Storage
 
     /// Has to match the App Group in both entitlements files.
-    public static let appGroup = "group.birchtree.MeatProbe"
+    public static let appGroup = "group.birchtree.Meaty"
 
     /// Nil if the app is signed without the App Group.
     public static var sharedURL: URL? {
