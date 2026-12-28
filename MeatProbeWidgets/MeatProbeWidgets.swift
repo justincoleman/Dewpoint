@@ -6,6 +6,7 @@ import WidgetKit
 @main
 struct MeatProbeWidgets: WidgetBundle {
     var body: some Widget {
+        CookWidget()
         CookLiveActivity()
     }
 }
