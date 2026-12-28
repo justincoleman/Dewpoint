@@ -1,0 +1,451 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		378F92999B7BCD1F084FDA45 /* ProbeKit in Frameworks */ = {isa = PBXBuildFile; productRef = A3F75079DD7116F6BA7367DC /* ProbeKit */; };
+		16429583E9CC8DBD49364B29 /* ProbeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 23A5FA62280346CECB4988D5 /* ProbeKit */; };
+		B09080C7553B4E41C50C8C69 /* MeatProbeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3D9F2C1D38A746E4C2D3D010 /* MeatProbeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		311178FEE1F198C54B6ED957 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2AA1D5193478EFADEB96DA07 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9065872DA2BAE20D4E7B3725;
+			remoteInfo = MeatProbeWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		13BE40BFE72F1AA73A8E58FB /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B09080C7553B4E41C50C8C69 /* MeatProbeWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		35BA93688B080451C4EC633B /* MeatProbe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MeatProbe.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3D9F2C1D38A746E4C2D3D010 /* MeatProbeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MeatProbeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		378C57F62F8B0FF42C20CC77 /* MeatProbe-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MeatProbe-Info.plist"; sourceTree = "<group>"; };
+		8459D951738E287C8E31FEAC /* MeatProbeWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MeatProbeWidgets-Info.plist"; sourceTree = "<group>"; };
+		3DAEA7CDAFE69CF8549345D5 /* MeatProbe.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MeatProbe.entitlements; sourceTree = "<group>"; };
+		BB5E3BD319C1C4F5B0141FC2 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		0804AE0A17EF63BC74043B4A /* THIRD_PARTY_NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = THIRD_PARTY_NOTICES.md; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		C624CD3620FBDD07BB1ACCA4 /* MeatProbe */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MeatProbe;
+			sourceTree = "<group>";
+		};
+		6BD2B212582F8739F90A155C /* MeatProbeWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MeatProbeWidgets;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		66FA8232D592A2C1701AE455 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				378F92999B7BCD1F084FDA45 /* ProbeKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A0AE5A0C3DF6370DB946C465 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				16429583E9CC8DBD49364B29 /* ProbeKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0C97F7E0AC033C62D071B16A = {
+			isa = PBXGroup;
+			children = (
+				BB5E3BD319C1C4F5B0141FC2 /* README.md */,
+				0804AE0A17EF63BC74043B4A /* THIRD_PARTY_NOTICES.md */,
+				C624CD3620FBDD07BB1ACCA4 /* MeatProbe */,
+				6BD2B212582F8739F90A155C /* MeatProbeWidgets */,
+				3D5FCC59795177A270014FA9 /* Config */,
+				0B9C2D9458C0B4FFBB6907A0 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		3D5FCC59795177A270014FA9 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				378C57F62F8B0FF42C20CC77 /* MeatProbe-Info.plist */,
+				8459D951738E287C8E31FEAC /* MeatProbeWidgets-Info.plist */,
+				3DAEA7CDAFE69CF8549345D5 /* MeatProbe.entitlements */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		0B9C2D9458C0B4FFBB6907A0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				35BA93688B080451C4EC633B /* MeatProbe.app */,
+				3D9F2C1D38A746E4C2D3D010 /* MeatProbeWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		83FEE0902FADCFF16D6C9736 /* MeatProbe */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B34A4F9F027FD448E2EF2494 /* Build configuration list for PBXNativeTarget "MeatProbe" */;
+			buildPhases = (
+				97E3BBC9335FFD92F7D7F4F5 /* Sources */,
+				66FA8232D592A2C1701AE455 /* Frameworks */,
+				B102A26AB35A0C88C0AF3474 /* Resources */,
+				13BE40BFE72F1AA73A8E58FB /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0569C5DBE082966541D495B3 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C624CD3620FBDD07BB1ACCA4 /* MeatProbe */,
+			);
+			name = MeatProbe;
+			packageProductDependencies = (
+				A3F75079DD7116F6BA7367DC /* ProbeKit */,
+			);
+			productName = MeatProbe;
+			productReference = 35BA93688B080451C4EC633B /* MeatProbe.app */;
+			productType = "com.apple.product-type.application";
+		};
+		9065872DA2BAE20D4E7B3725 /* MeatProbeWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ACC266B047DE0871E1D7FAE6 /* Build configuration list for PBXNativeTarget "MeatProbeWidgets" */;
+			buildPhases = (
+				407F4223AA2AF051C41C62B6 /* Sources */,
+				A0AE5A0C3DF6370DB946C465 /* Frameworks */,
+				155F48AA805551F2D5F3DC60 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				6BD2B212582F8739F90A155C /* MeatProbeWidgets */,
+			);
+			name = MeatProbeWidgets;
+			packageProductDependencies = (
+				23A5FA62280346CECB4988D5 /* ProbeKit */,
+			);
+			productName = MeatProbeWidgets;
+			productReference = 3D9F2C1D38A746E4C2D3D010 /* MeatProbeWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2AA1D5193478EFADEB96DA07 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					83FEE0902FADCFF16D6C9736 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					9065872DA2BAE20D4E7B3725 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = 9AC1E87A4A5FFD12E09621EE /* Build configuration list for PBXProject "MeatProbe" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 0C97F7E0AC033C62D071B16A;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				DC028364917DDF57E0C69CC0 /* XCLocalSwiftPackageReference "ProbeKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0B9C2D9458C0B4FFBB6907A0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				83FEE0902FADCFF16D6C9736 /* MeatProbe */,
+				9065872DA2BAE20D4E7B3725 /* MeatProbeWidgets */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B102A26AB35A0C88C0AF3474 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		155F48AA805551F2D5F3DC60 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		97E3BBC9335FFD92F7D7F4F5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		407F4223AA2AF051C41C62B6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0569C5DBE082966541D495B3 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9065872DA2BAE20D4E7B3725 /* MeatProbeWidgets */;
+			targetProxy = 311178FEE1F198C54B6ED957 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		9EAC6A5005C0DFDB3BC04746 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = ZPU7B69KH3;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 0.1;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		0FE4C098FDB3F9A3E9955610 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = ZPU7B69KH3;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		2D877426A6211693A1CA3D54 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/MeatProbe.entitlements;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = "Config/MeatProbe-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Meat Probe";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Meat Probe reads temperatures from your thermometer over Bluetooth.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = birchtree.MeatProbe;
+			};
+			name = Debug;
+		};
+		B1D2CDB3B19ABB9C1C8F7AE9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "Config/MeatProbeWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Meat Probe";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = birchtree.MeatProbe.Widgets;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		189D1E504658C3321E34B3E8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/MeatProbe.entitlements;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = "Config/MeatProbe-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Meat Probe";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Meat Probe reads temperatures from your thermometer over Bluetooth.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = birchtree.MeatProbe;
+			};
+			name = Release;
+		};
+		AF477C728383F1029DB7B6EB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "Config/MeatProbeWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Meat Probe";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = birchtree.MeatProbe.Widgets;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		9AC1E87A4A5FFD12E09621EE /* Build configuration list for PBXProject "MeatProbe" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9EAC6A5005C0DFDB3BC04746 /* Debug */,
+				0FE4C098FDB3F9A3E9955610 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B34A4F9F027FD448E2EF2494 /* Build configuration list for PBXNativeTarget "MeatProbe" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2D877426A6211693A1CA3D54 /* Debug */,
+				189D1E504658C3321E34B3E8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ACC266B047DE0871E1D7FAE6 /* Build configuration list for PBXNativeTarget "MeatProbeWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1D2CDB3B19ABB9C1C8F7AE9 /* Debug */,
+				AF477C728383F1029DB7B6EB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		DC028364917DDF57E0C69CC0 /* XCLocalSwiftPackageReference "ProbeKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ProbeKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A3F75079DD7116F6BA7367DC /* ProbeKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ProbeKit;
+		};
+		23A5FA62280346CECB4988D5 /* ProbeKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ProbeKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 2AA1D5193478EFADEB96DA07 /* Project object */;
+}
