@@ -67,6 +67,10 @@ private struct ReadingView: View {
             .frame(maxWidth: .infinity)
             .padding()
         }
+        #if DEBUG
+        // `-demoChart YES` opens on the chart, for screenshots.
+        .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "demoChart") ? .bottom : .top)
+        #endif
     }
 }
 

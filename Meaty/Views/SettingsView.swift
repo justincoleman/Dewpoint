@@ -34,9 +34,11 @@ struct SettingsView: View {
                 Section {
                     NavigationLink("Reading Log") { ReceptionLogView() }
                     #if DEBUG
-                    Button(model.isSimulating ? "Stop Simulated Cook" : "Start Simulated Cook") {
-                        model.toggleSimulation()
-                        dismiss()
+                    if !model.isDemo {
+                        Button(model.isSimulating ? "Stop Simulated Cook" : "Start Simulated Cook") {
+                            model.toggleSimulation()
+                            dismiss()
+                        }
                     }
                     #endif
                 } header: {
