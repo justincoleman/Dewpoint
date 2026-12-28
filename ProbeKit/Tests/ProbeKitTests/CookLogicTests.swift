@@ -105,3 +105,51 @@ struct ReadingHistoryTests {
         #expect(firstFire.map { (90...150).contains($0) } == true)
     }
 }
+
+struct CookRecordTests {
+    private let startedAt = Date(timeIntervalSinceReferenceDate: 820_000_000.123)
+    private let target = TemperatureUnit.fahrenheit.celsius(fromDegrees: 145)
+
+    /// Saves a cook whose alarm has fired at 63 °C, then loads it.
+    private func relaunch(isAlarmActive: Bool, startedAt loadedStart: Date? = nil) throws -> CookRecord? {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "cook.json")
+        var history = ReadingHistory()
+        var alarm = TargetAlarm(targetCelsius: target)
+        for (index, meat) in [60.0, 62, 63].enumerated() {
+            let date = startedAt.addingTimeInterval(TimeInterval(index * 10))
+            history.append(ProbeReading(date: date, meatCelsius: meat, ambientCelsius: 120, batteryPercent: 90))
+            _ = alarm.shouldFire(meatCelsius: meat, unit: .fahrenheit)
+        }
+        try CookRecord(startedAt: startedAt, history: history, alarm: alarm, isAlarmActive: isAlarmActive).save(to: url)
+        return CookRecord.load(from: url, startedAt: loadedStart ?? startedAt)
+    }
+
+    @Test func keepsTheChart() throws {
+        let record = try #require(try relaunch(isAlarmActive: false))
+        #expect(record.history.readings.map(\.meatCelsius) == [60, 62, 63])
+    }
+
+    @Test func aStoppedAlarmStaysQuiet() throws {
+        var alarm = try #require(try relaunch(isAlarmActive: false)).resumedAlarm(targetCelsius: target)
+        let fired = alarm.shouldFire(meatCelsius: 64, unit: .fahrenheit)
+        #expect(!fired)
+    }
+
+    @Test func anAlarmNobodyStoppedSoundsAgain() throws {
+        var alarm = try #require(try relaunch(isAlarmActive: true)).resumedAlarm(targetCelsius: target)
+        let fired = alarm.shouldFire(meatCelsius: 64, unit: .fahrenheit)
+        #expect(fired)
+    }
+
+    @Test func aNewTargetStillSounds() throws {
+        var alarm = try #require(try relaunch(isAlarmActive: false)).resumedAlarm(targetCelsius: 70)
+        let fired = [64.0, 70].map { alarm.shouldFire(meatCelsius: $0, unit: .fahrenheit) }
+        #expect(fired == [false, true])
+    }
+
+    @Test func ignoresAnotherCook() throws {
+        #expect(try relaunch(isAlarmActive: false, startedAt: startedAt.addingTimeInterval(60)) == nil)
+    }
+}

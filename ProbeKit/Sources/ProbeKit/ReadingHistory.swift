@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ProbeReading: Equatable, Sendable {
+public struct ProbeReading: Codable, Equatable, Sendable {
     public let date: Date
     public let meatCelsius: Double
     public let ambientCelsius: Double
@@ -24,7 +24,7 @@ public struct ProbeReading: Equatable, Sendable {
 }
 
 /// Readings for the chart. Long cooks are thinned out so the chart stays quick to draw.
-public struct ReadingHistory: Sendable {
+public struct ReadingHistory: Codable, Sendable {
     public private(set) var readings: [ProbeReading] = []
     private var spacing: TimeInterval
     private let limit: Int

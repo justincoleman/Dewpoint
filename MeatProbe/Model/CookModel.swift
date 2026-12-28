@@ -76,6 +76,9 @@ final class CookModel {
     @ObservationIgnored private var linkTask: Task<Void, Never>?
     @ObservationIgnored private var rescanTask: Task<Void, Never>?
     @ObservationIgnored private var watchdogScheduledAt: Date?
+    @ObservationIgnored private var cookSavedAt: Date?
+
+    private static let cookURL = URL.applicationSupportDirectory.appending(path: "cook.json")
 
     init() {
         var settings = Settings.load()
@@ -85,6 +88,11 @@ final class CookModel {
         }
         self.settings = settings
         alarm = TargetAlarm(targetCelsius: settings.targetCelsius)
+        if let startedAt = settings.cookStartedAt,
+           let record = CookRecord.load(from: Self.cookURL, startedAt: startedAt) {
+            history = record.history
+            alarm = record.resumedAlarm(targetCelsius: settings.targetCelsius)
+        }
         scanner.onAdvertisement = { [weak self] in self?.receive($0) }
         scanner.onStateChange = { [weak self] in self?.bluetoothState = $0 }
         alerts.onStopAlarm = { [weak self] in self?.stopAlarm() }
@@ -113,6 +121,7 @@ final class CookModel {
         isInBackground = true
         linkTask?.cancel()
         linkTask = nil
+        saveCook()
         guard isCooking, !isSimulating else {
             scanner.stop()
             return
@@ -167,6 +176,7 @@ final class CookModel {
             history.append(latest)
             activity.start(startedAt: startedAt, state: state)
         }
+        saveCook()
         Task {
             await alerts.requestPermission()
             isNotificationPermissionDenied = alerts.isPermissionDenied
@@ -181,11 +191,21 @@ final class CookModel {
         watchdogScheduledAt = nil
         activity.end()
         updateIdleTimer()
+        try? FileManager.default.removeItem(at: Self.cookURL)
     }
 
     func stopAlarm() {
         isAlarmActive = false
         alerts.stopTargetAlarm()
+        saveCook()
+    }
+
+    /// Saves the chart and the alarm, so that a relaunch doesn't lose them.
+    private func saveCook() {
+        guard let startedAt = settings.cookStartedAt else { return }
+        cookSavedAt = Date()
+        let record = CookRecord(startedAt: startedAt, history: history, alarm: alarm, isAlarmActive: isAlarmActive)
+        try? record.save(to: Self.cookURL)
     }
 
     // MARK: Settings
@@ -195,6 +215,7 @@ final class CookModel {
         settings.targetCelsius = celsius
         alarm.setTarget(celsius: celsius)
         if isAlarmActive { stopAlarm() }
+        saveCook()
         if let state = activityState { activity.update(state) }
     }
 
@@ -219,6 +240,7 @@ final class CookModel {
         probeNumbers = device.probeNumbers
         latest = nil
         history = ReadingHistory()
+        saveCook()
         updateScan()
     }
 
@@ -230,6 +252,7 @@ final class CookModel {
         history = ReadingHistory()
         alarm.reset()
         if isAlarmActive { stopAlarm() }
+        saveCook()
     }
 
     func forgetProbe() {
@@ -326,7 +349,9 @@ final class CookModel {
         guard isCooking, let startedAt = settings.cookStartedAt else { return }
         history.append(reading)
 
-        if alarm.shouldFire(meatCelsius: reading.meatCelsius, unit: unit) {
+        let alarmBefore = alarm
+        let shouldSound = alarm.shouldFire(meatCelsius: reading.meatCelsius, unit: unit)
+        if shouldSound {
             isAlarmActive = true
             activeSheet = nil
             alerts.soundTargetAlarm(
@@ -334,6 +359,9 @@ final class CookModel {
                 body: "It reached your \(unit.long(settings.targetCelsius)) target."
             )
         }
+
+        // The alarm's state matters most. For the chart, every 30 seconds is often enough.
+        if alarm != alarmBefore || Date().timeIntervalSince(cookSavedAt ?? .distantPast) >= 30 { saveCook() }
 
         resetWatchdog(force: false)
         if let state = activityState {

@@ -2,7 +2,7 @@ import Foundation
 
 /// Decides when the target alarm goes off. It fires once, then stays quiet until the meat
 /// falls clearly below the target again or the target changes.
-public struct TargetAlarm: Equatable, Sendable {
+public struct TargetAlarm: Codable, Equatable, Sendable {
     public private(set) var targetCelsius: Double
     public private(set) var hasFired = false
 
