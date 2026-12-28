@@ -8,10 +8,14 @@ enum Theme {
                                 dark: UIColor(red: 0.62, green: 0.82, blue: 1, alpha: 1))
     static let amber = Color(red: 1, green: 0.69, blue: 0.10)
     static let hot = Color(red: 1, green: 0.10, blue: 0.04)
+    /// The needle's orange, for a temperature that's still climbing.
+    static let ember = Color(red: 1, green: 0.29, blue: 0)
     static let needle = LinearGradient(
-        colors: [Color(red: 1, green: 0.29, blue: 0), Color(red: 0.94, green: 0.02, blue: 0.11)],
+        colors: [ember, Color(red: 0.94, green: 0.02, blue: 0.11)],
         startPoint: .top, endPoint: .bottom
     )
+    /// The Live Activity's background, and the widgets' in dark mode.
+    static let night = Color(red: 0.05, green: 0.13, blue: 0.32)
     /// Rows and the chart sit on this.
     static let card = adaptive(light: UIColor(white: 1, alpha: 0.7), dark: UIColor(white: 1, alpha: 0.09))
 

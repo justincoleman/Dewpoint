@@ -7,7 +7,7 @@ struct CookWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "CookWidget", provider: CookProvider()) { entry in
             CookWidgetView(entry: entry)
-                .containerBackground(.background, for: .widget)
+                .containerBackground(Theme.background, for: .widget)
         }
         .configurationDisplayName("Current Cook")
         .description("See how hot your meat is and how far it has to go.")
@@ -108,7 +108,7 @@ private struct CookDisplay {
 
     var tint: Color {
         if isStale { return .gray }
-        return snapshot.isTargetReached ? .red : .orange
+        return snapshot.isTargetReached ? Theme.hot : Theme.ember
     }
 
     var accessibilityLabel: Text {
@@ -117,43 +117,42 @@ private struct CookDisplay {
 }
 
 private struct SmallView: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let cook: CookDisplay
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 0) {
             ZStack {
-                arc(to: 1).stroke(.quaternary, style: stroke)
-                arc(to: max(0.001, cook.snapshot.progress))
-                    .stroke(cook.tint, style: stroke)
-                    .widgetAccentable()
-                Text(cook.temperature)
-                    .font(.system(size: 36, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
-                    .padding(.horizontal, 14)
-                    .opacity(cook.isStale ? 0.5 : 1)
+                // A tinted Home Screen would turn the face into a solid disc over the gauge.
+                if renderingMode == .fullColor {
+                    Circle()
+                        .fill(Theme.dialFace)
+                        .shadow(color: Theme.dialShadow, radius: 5, y: 3)
+                }
+                GaugeArc(
+                    progress: max(0.001, cook.snapshot.progress),
+                    lineWidth: 6,
+                    needle: .full,
+                    isMuted: cook.isStale,
+                    isMonochrome: renderingMode != .fullColor
+                )
+                .widgetAccentable()
+                .padding(renderingMode == .fullColor ? 5 : 0)
             }
-            .aspectRatio(1, contentMode: .fit)
-            VStack(spacing: 0) {
-                Text(cook.caption).font(.footnote.weight(.semibold))
-                UpdatedText(date: cook.reading.date)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .frame(width: 54, height: 54)
+            Spacer(minLength: 0)
+            Text(cook.temperature)
+                .font(.system(size: 38, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .opacity(cook.isStale ? 0.5 : 1)
+            Text(cook.caption).font(.footnote.weight(.semibold))
+            UpdatedText(date: cook.reading.date)
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(cook.accessibilityLabel)
-    }
-
-    private let stroke = StrokeStyle(lineWidth: 9, lineCap: .round)
-
-    /// Matches the dial in the app.
-    private func arc(to fraction: Double) -> some Shape {
-        Circle()
-            .inset(by: 4.5)
-            .trim(from: 0, to: 0.75 * fraction)
-            .rotation(.degrees(135))
     }
 }
 
@@ -199,10 +198,10 @@ private struct CookChart: View {
                     y: .value("Temperature", unit.degrees(fromCelsius: reading.meatCelsius))
                 )
             }
-            .foregroundStyle(cook.tint)
+            .foregroundStyle(cook.isStale ? AnyShapeStyle(Color.gray) : AnyShapeStyle(Theme.needle))
             .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
             RuleMark(y: .value("Target", unit.degrees(fromCelsius: cook.snapshot.targetCelsius)))
-                .foregroundStyle(.red)
+                .foregroundStyle(Theme.hot)
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4]))
         }
         .chartXAxis(.hidden)
@@ -215,14 +214,20 @@ private struct CircularView: View {
     let cook: CookDisplay
 
     var body: some View {
-        Gauge(value: cook.snapshot.progress) {
+        ZStack {
+            GaugeArc(progress: max(0.001, cook.snapshot.progress), lineWidth: 5, needle: nil, isMonochrome: true)
+                .widgetAccentable()
+            Text(cook.temperature)
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+                .padding(.horizontal, 14)
             // An old reading must not pass for the current temperature.
             Image(systemName: cook.isStale ? "clock.badge.exclamationmark" : "flame.fill")
-        } currentValueLabel: {
-            Text(cook.temperature).monospacedDigit()
+                .font(.system(size: 9, weight: .semibold))
+                .frame(maxHeight: .infinity, alignment: .bottom)
         }
-        .gaugeStyle(.accessoryCircular)
-        .widgetAccentable()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(cook.accessibilityLabel)
     }
@@ -299,7 +304,7 @@ private struct IdleView: View {
             VStack(spacing: 8) {
                 Image(systemName: symbol)
                     .font(.largeTitle)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.ember)
                     .widgetAccentable()
                 Text(title)
                     .font(.subheadline.weight(.semibold))
