@@ -94,9 +94,15 @@ final class CookModel {
             history = record.history
             alarm = record.resumedAlarm(targetCelsius: settings.targetCelsius)
         }
+        alerts.onStopAlarm = { [weak self] in self?.stopAlarm() }
+        #if DEBUG
+        if let demo = UserDefaults.standard.string(forKey: "demo") {
+            startDemo(demo)
+            return
+        }
+        #endif
         scanner.onAdvertisement = { [weak self] in self?.receive($0) }
         scanner.onStateChange = { [weak self] in self?.bluetoothState = $0 }
-        alerts.onStopAlarm = { [weak self] in self?.stopAlarm() }
     }
 
     // MARK: App lifecycle
@@ -446,6 +452,85 @@ final class CookModel {
     // MARK: Simulator
 
     #if DEBUG
+    /// True when launched with `-demo <state>`, for screenshots.
+    private(set) var isDemo = false
+
+    /// Shows one moment of a made-up cook: a chicken that takes 88 minutes to reach 165 °F.
+    /// The states are searching, ready, early, midway, almost, done, lost, target and settings.
+    private func startDemo(_ name: String) {
+        isDemo = true
+        isSimulating = true
+        bluetoothState = .poweredOn
+        settings = Settings()
+        settings.unit = .fahrenheit
+        settings.targetCelsius = TemperatureUnit.fahrenheit.celsius(fromDegrees: 165)
+        alarm = TargetAlarm(targetCelsius: settings.targetCelsius)
+        history = ReadingHistory()
+        guard name != "searching" else { return }
+
+        settings.probe = SavedProbe(deviceID: UUID(), name: "TP960R", probeNumber: 1, serviceUUIDs: [])
+        let now = Date()
+        if name == "ready" {
+            latest = ProbeReading(date: now, meatCelsius: 4, ambientCelsius: 22, batteryPercent: 92)
+        } else {
+            let minutes: Double = switch name {
+            case "early": 9
+            case "almost": 81
+            case "done": 88
+            default: 47
+            }
+            // A lost signal is a last reading from four minutes ago.
+            let end = name == "lost" ? now.addingTimeInterval(-4 * 60) : now
+            let start = end.addingTimeInterval(-minutes * 60)
+            settings.cookStartedAt = start
+            history = ReadingHistory(spacing: 1)
+            for step in 0...Int(minutes * 2) {
+                let elapsed = min(Double(step) / 2, minutes)
+                history.append(Self.demoReading(minute: elapsed, date: start.addingTimeInterval(elapsed * 60)))
+            }
+            latest = Self.demoReading(minute: minutes, date: end)
+            if name == "done" {
+                _ = alarm.shouldFire(meatCelsius: latest?.meatCelsius ?? 0, unit: unit)
+                isAlarmActive = true
+            }
+        }
+        switch name {
+        case "target": activeSheet = .target
+        case "settings": activeSheet = .settings
+        default: break
+        }
+        guard name != "lost" else { return }
+        // Keeps the reading fresh, so the screen says Live for as long as it's open.
+        simulationTask = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard let latest else { continue }
+                self.latest = ProbeReading(
+                    date: Date(),
+                    meatCelsius: latest.meatCelsius,
+                    ambientCelsius: latest.ambientCelsius,
+                    batteryPercent: latest.batteryPercent
+                )
+                if let state = activityState { activity.update(state) }
+            }
+        }
+    }
+
+    private static func demoReading(minute: Double, date: Date) -> ProbeReading {
+        let x = min(minute / 88, 1)
+        let meat = 40 + 125 * (0.7 * x + 0.3 * (3 * x * x - 2 * x * x * x))
+        let warmUp = 1 - exp(-minute / 2.5)
+        // The dip is the lid coming off to baste.
+        let lidOpen = -70 * exp(-pow((minute - 40) / 1.3, 2))
+        let ambient = 72 + 253 * warmUp + 7 * sin(minute / 3.1) * warmUp + lidOpen
+        return ProbeReading(
+            date: date,
+            meatCelsius: (meat - 32) * 5 / 9,
+            ambientCelsius: (ambient - 32) * 5 / 9,
+            batteryPercent: 92 - minute / 12
+        )
+    }
+
     func toggleSimulation() {
         if isSimulating {
             simulationTask?.cancel()

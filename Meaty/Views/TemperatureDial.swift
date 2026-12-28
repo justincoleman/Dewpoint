@@ -1,6 +1,7 @@
 import ProbeKit
 import SwiftUI
 
+/// The icon's gauge on its cream face, with the temperature in the middle.
 struct TemperatureDial: View {
     @Environment(CookModel.self) private var model
     let reading: ProbeReading
@@ -8,12 +9,16 @@ struct TemperatureDial: View {
 
     var body: some View {
         ZStack {
-            arc(to: 1).stroke(.quaternary, style: stroke)
-            arc(to: progress).stroke(tint, style: stroke)
+            Circle()
+                .fill(Theme.dialFace)
+                .overlay { Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1) }
+                .shadow(color: Theme.dialShadow, radius: 18, y: 10)
+            GaugeArc(progress: progress, lineWidth: 18, isMuted: isLost)
                 .animation(.smooth, value: progress)
-            VStack(spacing: 4) {
+                .padding(15)
+            VStack(spacing: 2) {
                 Text(model.unit.short(reading.meatCelsius))
-                    .font(.system(size: 96, weight: .semibold, design: .rounded))
+                    .font(.system(size: 88, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: reading.meatCelsius))
                     .animation(.smooth, value: reading.meatCelsius)
@@ -21,10 +26,10 @@ struct TemperatureDial: View {
                     .lineLimit(1)
                 Text(caption)
                     .font(.headline)
-                    .foregroundStyle(freshness == .lost ? Color.orange : Color.secondary)
+                    .foregroundStyle(captionStyle)
             }
-            .opacity(freshness == .lost ? 0.5 : 1)
-            .padding(40)
+            .opacity(isLost ? 0.5 : 1)
+            .padding(72)
         }
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: 340)
@@ -34,14 +39,7 @@ struct TemperatureDial: View {
         .accessibilityValue("\(model.unit.long(reading.meatCelsius)), \(caption)")
     }
 
-    private let stroke = StrokeStyle(lineWidth: 18, lineCap: .round)
-
-    /// Three quarters of a circle, open at the bottom.
-    private func arc(to fraction: Double) -> some Shape {
-        Circle()
-            .trim(from: 0, to: 0.75 * fraction)
-            .rotation(.degrees(135))
-    }
+    private var isLost: Bool { freshness == .lost }
 
     /// Fills up from refrigerator temperature to the target.
     private var progress: Double {
@@ -54,12 +52,12 @@ struct TemperatureDial: View {
     }
 
     private var caption: String {
-        if freshness == .lost { return "Signal lost" }
+        if isLost { return "Signal lost" }
         return remaining > 0 ? "\(remaining)° to go" : "Target reached"
     }
 
-    private var tint: Color {
-        if freshness == .lost { return .gray }
-        return remaining > 0 ? .orange : .red
+    private var captionStyle: Color {
+        if isLost { return .orange }
+        return remaining > 0 ? .secondary : Theme.hot
     }
 }

@@ -16,11 +16,19 @@ struct CookLiveActivity: Widget {
         ActivityConfiguration(for: CookActivityAttributes.self) { context in
             LockScreenView(state: context.state, isStale: context.isStale)
                 .padding()
+                // The icon's night sky, whatever the iPhone's appearance.
+                .environment(\.colorScheme, .dark)
+                .activityBackgroundTint(Theme.night.opacity(0.85))
+                .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    MeatTemperature(state: context.state, isStale: context.isStale)
-                        .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                    HStack(spacing: 10) {
+                        MiniGauge(state: context.state, isStale: context.isStale, lineWidth: 5)
+                            .frame(width: 40, height: 40)
+                        MeatTemperature(state: context.state, isStale: context.isStale)
+                            .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing) {
@@ -35,8 +43,8 @@ struct CookLiveActivity: Widget {
                     StatusLine(state: context.state, isStale: context.isStale)
                 }
             } compactLeading: {
-                Image(systemName: "flame.fill")
-                    .foregroundStyle(context.state.tint)
+                MiniGauge(state: context.state, isStale: context.isStale, lineWidth: 3.5)
+                    .frame(width: 22, height: 22)
             } compactTrailing: {
                 MeatTemperature(state: context.state, isStale: context.isStale)
             } minimal: {
@@ -53,8 +61,10 @@ private struct LockScreenView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                MeatTemperature(state: state, isStale: isStale)
+            HStack(spacing: 12) {
+                MiniGauge(state: state, isStale: isStale, lineWidth: 7)
+                    .frame(width: 56, height: 56)
+                MeatTemperature(state: state, isStale: isStale, restingStyle: .white)
                     .font(.system(size: 48, weight: .semibold, design: .rounded))
                 Spacer()
                 VStack(alignment: .trailing) {
@@ -73,11 +83,31 @@ private struct LockScreenView: View {
 private struct MeatTemperature: View {
     let state: CookActivityAttributes.ContentState
     let isStale: Bool
+    /// The color while the meat is still short of its target.
+    var restingStyle = Theme.amber
 
     var body: some View {
         Text(state.unit.short(state.meatCelsius))
             .monospacedDigit()
-            .foregroundStyle(isStale ? Color.secondary : state.tint)
+            .foregroundStyle(isStale ? Color.secondary : state.isTargetReached ? Theme.ember : restingStyle)
+    }
+}
+
+/// The app icon, showing how far along the cook is.
+private struct MiniGauge: View {
+    let state: CookActivityAttributes.ContentState
+    let isStale: Bool
+    let lineWidth: Double
+
+    var body: some View {
+        GaugeArc(
+            progress: max(0.001, CookSnapshot.progress(meatCelsius: state.meatCelsius, targetCelsius: state.targetCelsius)),
+            lineWidth: lineWidth,
+            needle: .full,
+            isMuted: isStale
+        )
+        .environment(\.colorScheme, .dark)
+        .accessibilityHidden(true)
     }
 }
 
@@ -99,8 +129,4 @@ private struct StatusLine: View {
         .font(.footnote)
         .foregroundStyle(.secondary)
     }
-}
-
-extension CookActivityAttributes.ContentState {
-    fileprivate var tint: Color { isTargetReached ? .red : .orange }
 }

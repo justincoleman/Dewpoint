@@ -71,6 +71,7 @@ If the thermometer isn't recognized or a number looks wrong, use Copy Details on
 - `ProbeKit`: the decoder and the alarm rules, with tests. No Apple-only frameworks, apart from the Live Activity's data type. Run `swift test` in this folder.
 - `Meaty/Model`: Bluetooth scanning, notifications, the Live Activity and the app's state.
 - `Meaty/Views`: the screens.
+- `Shared`: the icon's colors and gauge, used by both the app and the widgets.
 - `MeatyWidgets`: the widgets, and the Live Activity's Lock Screen and Dynamic Island views.
 
 ## Credits

@@ -17,6 +17,7 @@ struct CookView: View {
                     SearchingView()
                 }
             }
+            .background { Theme.background.ignoresSafeArea() }
             // Also without a reading, so a cook can always be ended.
             .safeAreaInset(edge: .bottom) {
                 if model.latest != nil || model.isCooking { CookButton().padding() }
@@ -67,6 +68,10 @@ private struct ReadingView: View {
             .frame(maxWidth: .infinity)
             .padding()
         }
+        #if DEBUG
+        // `-demoChart YES` opens on the chart, for screenshots.
+        .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "demoChart") ? .bottom : .top)
+        #endif
     }
 }
 
@@ -162,7 +167,7 @@ private struct WarningRow: View {
         .font(.subheadline)
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { RoundedRectangle(cornerRadius: 16).fill(.quaternary) }
+        .background { RoundedRectangle(cornerRadius: 16).fill(Theme.card) }
     }
 }
 
@@ -236,7 +241,7 @@ private struct TargetRow: View {
             }
             .padding()
             .contentShape(.rect)
-            .background { RoundedRectangle(cornerRadius: 16).fill(.quaternary) }
+            .background { RoundedRectangle(cornerRadius: 16).fill(Theme.card) }
         }
         .buttonStyle(.plain)
         .accessibilityHint("Changes the target temperature")
