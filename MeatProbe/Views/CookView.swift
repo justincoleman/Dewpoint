@@ -17,6 +17,10 @@ struct CookView: View {
                     SearchingView()
                 }
             }
+            // Also without a reading, so a cook can always be ended.
+            .safeAreaInset(edge: .bottom) {
+                if model.latest != nil || model.isCooking { CookButton().padding() }
+            }
             .navigationTitle("Meat Probe")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -63,7 +67,6 @@ private struct ReadingView: View {
             .frame(maxWidth: .infinity)
             .padding()
         }
-        .safeAreaInset(edge: .bottom) { CookButton().padding() }
     }
 }
 
