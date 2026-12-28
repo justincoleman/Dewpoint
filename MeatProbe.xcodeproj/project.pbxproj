@@ -41,6 +41,7 @@
 		3D9F2C1D38A746E4C2D3D010 /* MeatProbeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MeatProbeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		378C57F62F8B0FF42C20CC77 /* MeatProbe-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MeatProbe-Info.plist"; sourceTree = "<group>"; };
 		8459D951738E287C8E31FEAC /* MeatProbeWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "MeatProbeWidgets-Info.plist"; sourceTree = "<group>"; };
+		5C1E7A90B3D24F6881A2C4E7 /* MeatProbeWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MeatProbeWidgets.entitlements; sourceTree = "<group>"; };
 		3DAEA7CDAFE69CF8549345D5 /* MeatProbe.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MeatProbe.entitlements; sourceTree = "<group>"; };
 		BB5E3BD319C1C4F5B0141FC2 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		0804AE0A17EF63BC74043B4A /* THIRD_PARTY_NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = THIRD_PARTY_NOTICES.md; sourceTree = "<group>"; };
@@ -97,6 +98,7 @@
 				378C57F62F8B0FF42C20CC77 /* MeatProbe-Info.plist */,
 				8459D951738E287C8E31FEAC /* MeatProbeWidgets-Info.plist */,
 				3DAEA7CDAFE69CF8549345D5 /* MeatProbe.entitlements */,
+				5C1E7A90B3D24F6881A2C4E7 /* MeatProbeWidgets.entitlements */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -346,6 +348,7 @@
 		B1D2CDB3B19ABB9C1C8F7AE9 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/MeatProbeWidgets.entitlements;
 				INFOPLIST_FILE = "Config/MeatProbeWidgets-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Meat Probe";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -385,6 +388,7 @@
 		AF477C728383F1029DB7B6EB /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/MeatProbeWidgets.entitlements;
 				INFOPLIST_FILE = "Config/MeatProbeWidgets-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Meat Probe";
 				LD_RUNPATH_SEARCH_PATHS = (

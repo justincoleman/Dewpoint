@@ -67,6 +67,7 @@ final class CookModel {
     @ObservationIgnored private let scanner = ProbeScanner()
     @ObservationIgnored private let alerts = AlertCenter()
     @ObservationIgnored private let activity = CookActivity()
+    @ObservationIgnored private let widgets = WidgetPublisher()
     @ObservationIgnored private var alarm: TargetAlarm
     @ObservationIgnored private var isInBackground = false
     @ObservationIgnored private var isBrowsing = false
@@ -83,7 +84,7 @@ final class CookModel {
     init() {
         var settings = Settings.load()
         // A cook left running since yesterday was forgotten, not paused.
-        if let startedAt = settings.cookStartedAt, Date().timeIntervalSince(startedAt) > 24 * 60 * 60 {
+        if let startedAt = settings.cookStartedAt, Date().timeIntervalSince(startedAt) > CookSnapshot.expiresAfter {
             settings.cookStartedAt = nil
         }
         self.settings = settings
@@ -115,6 +116,7 @@ final class CookModel {
         } else {
             activity.end()
         }
+        widgets.publish(snapshot)
     }
 
     func enterBackground() {
@@ -122,6 +124,7 @@ final class CookModel {
         linkTask?.cancel()
         linkTask = nil
         saveCook()
+        widgets.publish(snapshot)
         guard isCooking, !isSimulating else {
             scanner.stop()
             return
@@ -177,6 +180,7 @@ final class CookModel {
             activity.start(startedAt: startedAt, state: state)
         }
         saveCook()
+        widgets.publish(snapshot)
         Task {
             await alerts.requestPermission()
             isNotificationPermissionDenied = alerts.isPermissionDenied
@@ -192,6 +196,7 @@ final class CookModel {
         activity.end()
         updateIdleTimer()
         try? FileManager.default.removeItem(at: Self.cookURL)
+        widgets.publish(nil)
     }
 
     func stopAlarm() {
@@ -217,11 +222,13 @@ final class CookModel {
         if isAlarmActive { stopAlarm() }
         saveCook()
         if let state = activityState { activity.update(state) }
+        widgets.publish(snapshot)
     }
 
     func setUnit(_ unit: TemperatureUnit) {
         settings.unit = unit
         if let state = activityState { activity.update(state) }
+        widgets.publish(snapshot)
     }
 
     func setKeepScreenOn(_ isOn: Bool) {
@@ -241,6 +248,7 @@ final class CookModel {
         latest = nil
         history = ReadingHistory()
         saveCook()
+        widgets.publish(snapshot)
         updateScan()
     }
 
@@ -253,6 +261,7 @@ final class CookModel {
         alarm.reset()
         if isAlarmActive { stopAlarm() }
         saveCook()
+        widgets.publish(snapshot)
     }
 
     func forgetProbe() {
@@ -371,6 +380,7 @@ final class CookModel {
                 activity.start(startedAt: startedAt, state: state)
             }
         }
+        widgets.publishReading(isInBackground: isInBackground) { snapshot }
     }
 
     private func logReception(_ reading: ProbeReading) {
@@ -394,6 +404,18 @@ final class CookModel {
             lastReading: latest.date,
             isTargetReached: unit.degrees(fromCelsius: latest.meatCelsius)
                 >= unit.degrees(fromCelsius: settings.targetCelsius)
+        )
+    }
+
+    /// For the widgets. After a relaunch, the saved chart has the last reading.
+    private var snapshot: CookSnapshot? {
+        guard let startedAt = settings.cookStartedAt else { return nil }
+        return CookSnapshot(
+            startedAt: startedAt,
+            targetCelsius: settings.targetCelsius,
+            unit: unit,
+            latest: latest ?? history.readings.last,
+            history: history.readings
         )
     }
 

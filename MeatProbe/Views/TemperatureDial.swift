@@ -45,9 +45,7 @@ struct TemperatureDial: View {
 
     /// Fills up from refrigerator temperature to the target.
     private var progress: Double {
-        let start = 4.0
-        let span = max(1, model.settings.targetCelsius - start)
-        return min(max((reading.meatCelsius - start) / span, 0.001), 1)
+        max(0.001, CookSnapshot.progress(meatCelsius: reading.meatCelsius, targetCelsius: model.settings.targetCelsius))
     }
 
     private var remaining: Int {
