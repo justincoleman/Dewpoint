@@ -9,6 +9,7 @@ An iPhone app for the TempSpike wireless meat thermometer (sold as ThermoPro and
 - Warns you if no reading has come in for 5 minutes.
 - Shows the temperature on the Lock Screen and in the Dynamic Island.
 - Draws a chart of the cook.
+- Has widgets for the Home Screen (small, or medium with the chart) and the Lock Screen.
 
 It can't set the alarm on the booster itself. Nobody seems to have worked out that part of the protocol.
 
@@ -17,7 +18,7 @@ It can't set the alarm on the booster itself. Nobody seems to have worked out th
 You need Xcode 26 or later and an iPhone on iOS 26 or later.
 
 1. Open `MeatProbe.xcodeproj`.
-2. Pick your iPhone as the destination and press Run. Signing uses the same team as Quick Subtitles. To change it, set the team on both targets, `MeatProbe` and `MeatProbeWidgets`.
+2. Pick your iPhone as the destination and press Run. Signing uses the same team as Quick Subtitles. To change it, set the team on both targets, `MeatProbe` and `MeatProbeWidgets`. The widgets get their data through the App Group `group.birchtree.MeatProbe`. If your team can't use that name, change it in both files in `Config` that end in `.entitlements`, and in `CookSnapshot.swift`.
 3. Take the probe out of the booster, close the TempPro app, and allow Bluetooth.
 
 A thermometer whose name starts with TP96 or TP97, or that advertises the TempSpike service, is picked up by itself. For anything else, open Settings > Nearby Devices, find it by signal strength, and tap Use This Device.
@@ -43,6 +44,12 @@ With a dark screen, iOS also reports each device only once per scan. The app sta
 
 A Live Activity lasts up to 8 hours. For a longer cook, open the app once in a while to start a new one.
 
+## How widgets update
+
+iOS limits how often a widget can refresh, so the widgets run behind the Live Activity. They update about every 30 seconds with the app open, and at most every 5 minutes in the background. Starting or ending a cook, changing the target and reaching it all show right away, as far as iOS allows.
+
+Each widget except the round and inline Lock Screen ones shows the time of its reading. After 15 minutes without a new one, all of them mark it as old. For the live temperature, use the Live Activity.
+
 ## Check these first with the real thermometer
 
 1. **Temperatures.** Compare with the TempPro app or a glass of ice water (32 °F).
@@ -64,7 +71,7 @@ If the thermometer isn't recognized or a number looks wrong, use Copy Details on
 - `ProbeKit`: the decoder and the alarm rules, with tests. No Apple-only frameworks, apart from the Live Activity's data type. Run `swift test` in this folder.
 - `MeatProbe/Model`: Bluetooth scanning, notifications, the Live Activity and the app's state.
 - `MeatProbe/Views`: the screens.
-- `MeatProbeWidgets`: the Lock Screen and Dynamic Island views.
+- `MeatProbeWidgets`: the widgets, and the Live Activity's Lock Screen and Dynamic Island views.
 
 ## Credits
 
