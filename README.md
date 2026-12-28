@@ -69,3 +69,7 @@ If the thermometer isn't recognized or a number looks wrong, use Copy Details on
 ## Credits
 
 The frame layouts, the battery curve and the captured test frames come from [thermopro-ble](https://github.com/Bluetooth-Devices/thermopro-ble). See `THIRD_PARTY_NOTICES.md`. The app isn't affiliated with ThermoPro or TempPro.
+
+## License
+
+MIT. See `LICENSE`. The parts ported from other projects keep their own MIT notices, in `THIRD_PARTY_NOTICES.md`.
