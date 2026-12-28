@@ -7,6 +7,8 @@ struct SavedProbe: Codable, Equatable {
     var name: String
     var probeNumber: Int
     var serviceUUIDs: [String]
+    /// Set once a reading has come over a connection. Optional, so older saved settings still load.
+    var connects: Bool?
 }
 
 /// Everything that outlives a launch.

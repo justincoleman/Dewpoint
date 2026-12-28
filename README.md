@@ -1,6 +1,6 @@
 # Meat Probe
 
-An iPhone app for the TempSpike wireless meat thermometer (sold as ThermoPro and TempPro). It reads the temperatures straight from the thermometer's Bluetooth broadcast. There is no account, no cloud and no pairing.
+An iPhone app for the TempSpike wireless meat thermometer (sold as ThermoPro and TempPro). It reads the temperatures straight from the thermometer over Bluetooth, either from its broadcast or over a connection. There is no account, no cloud and no pairing.
 
 ## What it does
 
@@ -46,7 +46,7 @@ A Live Activity lasts up to 8 hours. For a longer cook, open the app once in a w
 ## Check these first with the real thermometer
 
 1. **Temperatures.** Compare with the TempPro app or a glass of ice water (32 °F).
-2. **The TempPro app.** See whether readings continue while it's connected. Some devices stop broadcasting once an app connects.
+2. **The TempPro app.** The thermometer stops broadcasting while an app is connected to it, so Meat Probe joins the connection instead. See whether readings continue after you quit TempPro.
 3. **A dropped probe.** Put the probe out of range of the booster. If the booster keeps repeating the last temperature, the app can't tell, and would show an old number as live.
 4. **The alarm.** Set the target just above room temperature, start a cook, turn on silent mode, and warm the probe in your hand. Try it with the app open, then from another app, then with the screen dark.
 5. **The dark screen.** Start a cook, lock the iPhone for 15 minutes, then look at Settings > Reading Log. It lists each reading and whether it came in the background.
@@ -57,7 +57,7 @@ If the thermometer isn't recognized or a number looks wrong, use Copy Details on
 
 - Readings come in whole °C, so the display moves in steps of about 2 °F.
 - The TempSpike Plus (TP972) has several sensors in the meat. The app shows the one at the tip.
-- One probe at a time.
+- One probe at a time. On a twin unit, pick which one in Settings.
 
 ## Where things are
 

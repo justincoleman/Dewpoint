@@ -11,6 +11,11 @@ struct SettingsView: View {
                 Section("Thermometer") {
                     if let probe = model.settings.probe {
                         LabeledContent("Using", value: probe.name)
+                        if model.probeNumbers.count > 1 {
+                            Picker("Probe", selection: probeNumber) {
+                                ForEach(model.probeNumbers.sorted(), id: \.self) { Text("Probe \($0)").tag($0) }
+                            }
+                        }
                     }
                     NavigationLink("Nearby Devices") { NearbyDevicesView() }
                     if model.settings.probe != nil {
@@ -48,6 +53,10 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    private var probeNumber: Binding<Int> {
+        Binding { model.settings.probe?.probeNumber ?? 1 } set: { model.setProbeNumber($0) }
     }
 
     private var unit: Binding<TemperatureUnit> {

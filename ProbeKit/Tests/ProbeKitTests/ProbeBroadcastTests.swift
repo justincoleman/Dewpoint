@@ -53,6 +53,18 @@ struct ProbeBroadcastTests {
         #expect(broadcast.batteryPercent.rounded() == 95)
     }
 
+    /// Captured from a connected twin unit.
+    @Test func decodesReadingsSentOverAConnection() throws {
+        let first = try #require(ProbeBroadcast.manufacturerRecord(fromNotification: [0x10, 0x00, 0x33, 0x00, 0x3D, 0x0A, 0x33, 0x00]))
+        let second = try #require(ProbeBroadcast.manufacturerRecord(fromNotification: [0x10, 0x01, 0x1D, 0x00, 0x0F, 0x09, 0x1D, 0x00]))
+        let probes = [first, second].compactMap(ProbeBroadcast.init(manufacturerRecord:))
+        #expect(probes.map(\.probeNumber) == [1, 2])
+        #expect(probes.map(\.meatCelsius) == [21, -1])
+        #expect(probes.map(\.ambientCelsius) == [21, -1])
+        #expect(ProbeBroadcast.manufacturerRecord(fromNotification: [0x11, 0, 0, 0, 0, 0, 0, 0]) == nil)
+        #expect(ProbeBroadcast.manufacturerRecord(fromNotification: []) == nil)
+    }
+
     @Test func rejectsUnknownLengths() {
         for length in 0...40 where ![7, 13, 23].contains(length) {
             #expect(ProbeBroadcast(manufacturerRecord: Array(repeating: 0x3A, count: length)) == nil)

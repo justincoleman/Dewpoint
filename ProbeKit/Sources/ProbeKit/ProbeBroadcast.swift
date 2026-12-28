@@ -23,6 +23,17 @@ public struct ProbeBroadcast: Equatable, Sendable {
     /// iOS needs a service UUID to keep scanning once the screen is dark.
     public static let serviceUUID = "72FBB631-6F6B-D1BA-DB55-2EE6FDD942BD"
 
+    /// Where a connected thermometer sends its readings. Found on a twin unit that calls itself "ASR".
+    public static let connectionServiceUUID = "93BB7CAB-EB14-C5A9-2354-A24F4DF9330F"
+    public static let readingCharacteristicUUID = "FF01"
+
+    /// Turns a reading sent over a connection into the record a broadcast would carry.
+    /// It's the same seven bytes, after a 0x10.
+    public static func manufacturerRecord(fromNotification value: [UInt8]) -> [UInt8]? {
+        guard value.count == 8, value[0] == 0x10 else { return nil }
+        return Array(value.dropFirst())
+    }
+
     /// Whether an advertisement looks like one of these probes, by name or by service.
     public static func isLikelyProbe(name: String?, serviceUUIDs: [String]) -> Bool {
         if let name = name?.uppercased(), name.hasPrefix("TP96") || name.hasPrefix("TP97") {

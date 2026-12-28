@@ -12,11 +12,14 @@ struct NearbyDevice: Identifiable {
     /// Kept from earlier advertisements, because not every one repeats them.
     var name: String?
     var serviceUUIDs: [String]
+    /// From the lowest-numbered probe, so a twin unit doesn't flip between its two.
     var manufacturerRecord: [UInt8]?
+    var probeNumbers: Set<Int> = []
+    var isLinked = false
 
     var id: UUID { latest.deviceID }
     var broadcast: ProbeBroadcast? { manufacturerRecord.flatMap(ProbeBroadcast.init(manufacturerRecord:)) }
-    var isLikelyProbe: Bool { ProbeBroadcast.isLikelyProbe(name: name, serviceUUIDs: serviceUUIDs) }
+    var isLikelyProbe: Bool { isLinked || ProbeBroadcast.isLikelyProbe(name: name, serviceUUIDs: serviceUUIDs) }
 }
 
 /// When a reading arrived, and whether the app was open. For checking how readings behave
@@ -47,6 +50,8 @@ final class CookModel {
     private(set) var isNotificationPermissionDenied = false
     private(set) var isSimulating = false
     private(set) var nearbyDevices: [NearbyDevice] = []
+    /// The probes heard from the current thermometer. Twin units have two.
+    private(set) var probeNumbers: Set<Int> = []
     private(set) var receptionLog: [ReceptionLogEntry] = []
     var activeSheet: ActiveSheet?
 
@@ -68,6 +73,7 @@ final class CookModel {
     @ObservationIgnored private var devicesByID: [UUID: NearbyDevice] = [:]
     @ObservationIgnored private var browsingTask: Task<Void, Never>?
     @ObservationIgnored private var simulationTask: Task<Void, Never>?
+    @ObservationIgnored private var linkTask: Task<Void, Never>?
     @ObservationIgnored private var rescanTask: Task<Void, Never>?
     @ObservationIgnored private var watchdogScheduledAt: Date?
 
@@ -92,6 +98,7 @@ final class CookModel {
         rescanTask = nil
         updateScan()
         scanner.restart()
+        startLinking()
         updateIdleTimer()
         if isCooking {
             if let state = activityState, let startedAt = settings.cookStartedAt {
@@ -104,6 +111,8 @@ final class CookModel {
 
     func enterBackground() {
         isInBackground = true
+        linkTask?.cancel()
+        linkTask = nil
         guard isCooking, !isSimulating else {
             scanner.stop()
             return
@@ -120,6 +129,26 @@ final class CookModel {
             scanner.scan(.services(services))
         } else {
             scanner.scan(.everything)
+        }
+        refreshLinks()
+    }
+
+    private func refreshLinks() {
+        // While browsing, connected thermometers other than the saved one are listed too.
+        scanner.refreshLinks(
+            only: isBrowsing ? nil : settings.probe?.deviceID,
+            connect: settings.probe?.connects == true
+        )
+    }
+
+    /// Core Bluetooth doesn't say when another app connects to a thermometer, so this checks.
+    private func startLinking() {
+        linkTask?.cancel()
+        linkTask = Task {
+            while !Task.isCancelled {
+                refreshLinks()
+                try? await Task.sleep(for: .seconds(3))
+            }
         }
     }
 
@@ -184,16 +213,29 @@ final class CookModel {
             deviceID: device.id,
             name: device.name ?? "Unnamed probe",
             probeNumber: device.broadcast?.probeNumber ?? 1,
-            serviceUUIDs: device.serviceUUIDs
+            serviceUUIDs: device.serviceUUIDs,
+            connects: device.isLinked ? true : nil
         )
+        probeNumbers = device.probeNumbers
         latest = nil
         history = ReadingHistory()
         updateScan()
     }
 
+    /// Switches between the probes of a twin unit.
+    func setProbeNumber(_ number: Int) {
+        guard let probe = settings.probe, probe.probeNumber != number else { return }
+        settings.probe?.probeNumber = number
+        latest = nil
+        history = ReadingHistory()
+        alarm.reset()
+        if isAlarmActive { stopAlarm() }
+    }
+
     func forgetProbe() {
         if isCooking { endCook() }
         settings.probe = nil
+        probeNumbers = []
         latest = nil
         history = ReadingHistory()
         updateScan()
@@ -238,7 +280,9 @@ final class CookModel {
         }
 
         guard let probe = settings.probe, probe.deviceID == advertisement.deviceID else { return }
-        if isInBackground { scheduleRescan() }
+        if isInBackground, !advertisement.isLinked { scheduleRescan() }
+        if advertisement.isLinked, probe.connects != true { settings.probe?.connects = true }
+        if device.probeNumbers != probeNumbers { probeNumbers = device.probeNumbers }
 
         // The first advertisement can arrive without its services. Save them once they show up.
         if !device.serviceUUIDs.isEmpty, device.serviceUUIDs != probe.serviceUUIDs {
@@ -257,7 +301,15 @@ final class CookModel {
             ?? NearbyDevice(latest: advertisement, firstSeen: advertisement.date, name: nil, serviceUUIDs: [], manufacturerRecord: nil)
         device.latest = advertisement
         device.name = advertisement.name ?? device.name
-        device.manufacturerRecord = advertisement.manufacturerRecord ?? device.manufacturerRecord
+        if advertisement.isLinked { device.isLinked = true }
+        if let broadcast = advertisement.broadcast, broadcast.isPlausible {
+            device.probeNumbers.insert(broadcast.probeNumber)
+            if broadcast.probeNumber == device.probeNumbers.min() {
+                device.manufacturerRecord = advertisement.manufacturerRecord
+            }
+        } else if device.probeNumbers.isEmpty {
+            device.manufacturerRecord = advertisement.manufacturerRecord ?? device.manufacturerRecord
+        }
         if !advertisement.serviceUUIDs.isEmpty {
             device.serviceUUIDs = advertisement.serviceUUIDs.sorted()
         }

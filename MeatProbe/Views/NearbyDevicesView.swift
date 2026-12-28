@@ -66,7 +66,7 @@ private struct DeviceRow: View {
     var body: some View {
         Button(action: action) {
             LabeledContent {
-                Text("\(device.latest.rssi) dBm").monospacedDigit()
+                Text(device.signalText).monospacedDigit()
             } label: {
                 Text(device.name ?? "Unnamed")
                 if let summary = device.summary(in: model.unit) { Text(summary) }
@@ -95,7 +95,7 @@ private struct DeviceDetails: View {
                     }
                 }
                 Section("Broadcast") {
-                    LabeledContent("Signal", value: "\(device.latest.rssi) dBm")
+                    LabeledContent("Signal", value: device.signalText)
                     LabeledContent("Services", value: device.serviceText)
                     LabeledContent("Manufacturer data", value: device.recordText)
                 }
@@ -126,6 +126,10 @@ extension NearbyDevice {
         return "Meat \(unit.long(broadcast.meatCelsius)), ambient \(unit.long(broadcast.ambientCelsius))"
     }
 
+    fileprivate var signalText: String {
+        latest.isLinked ? "Connected" : "\(latest.rssi) dBm"
+    }
+
     fileprivate var serviceText: String {
         serviceUUIDs.isEmpty ? "None" : serviceUUIDs.joined(separator: "\n")
     }
@@ -137,7 +141,7 @@ extension NearbyDevice {
     fileprivate var report: String {
         """
         Name: \(name ?? "none")
-        Signal: \(latest.rssi) dBm
+        Signal: \(signalText)
         Services: \(serviceUUIDs.isEmpty ? "none" : serviceUUIDs.joined(separator: ", "))
         Manufacturer data: \(manufacturerRecord?.hexString ?? "none")
         """
