@@ -7,6 +7,8 @@ import UIKit
 /// A device on the Nearby Devices screen.
 struct NearbyDevice: Identifiable {
     var latest: Advertisement
+    /// When it was first heard. Unnamed devices are listed in this order, so rows stay put.
+    let firstSeen: Date
     /// Kept from earlier advertisements, because not every one repeats them.
     var name: String?
     var serviceUUIDs: [String]
@@ -208,8 +210,11 @@ final class CookModel {
         browsingTask?.cancel()
         browsingTask = Task {
             while !Task.isCancelled {
+                // Never by signal strength: it changes constantly, and rows would jump around.
                 nearbyDevices = devicesByID.values.sorted {
-                    ($0.isLikelyProbe ? 1 : 0, $0.latest.rssi) > ($1.isLikelyProbe ? 1 : 0, $1.latest.rssi)
+                    let order = ($0.name ?? "").localizedStandardCompare($1.name ?? "")
+                    if order != .orderedSame { return order == .orderedAscending }
+                    return ($0.firstSeen, $0.id.uuidString) < ($1.firstSeen, $1.id.uuidString)
                 }
                 try? await Task.sleep(for: .seconds(1))
             }
@@ -249,7 +254,7 @@ final class CookModel {
 
     private func remember(_ advertisement: Advertisement) -> NearbyDevice {
         var device = devicesByID[advertisement.deviceID]
-            ?? NearbyDevice(latest: advertisement, name: nil, serviceUUIDs: [], manufacturerRecord: nil)
+            ?? NearbyDevice(latest: advertisement, firstSeen: advertisement.date, name: nil, serviceUUIDs: [], manufacturerRecord: nil)
         device.latest = advertisement
         device.name = advertisement.name ?? device.name
         device.manufacturerRecord = advertisement.manufacturerRecord ?? device.manufacturerRecord

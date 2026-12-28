@@ -6,11 +6,14 @@ import UIKit
 /// the app doesn't recognize by itself.
 struct NearbyDevicesView: View {
     @Environment(CookModel.self) private var model
+    @State private var searchText = ""
+    /// Held here rather than in a row, so a refresh of the list can't close the sheet.
+    @State private var selected: NearbyDevice?
 
     var body: some View {
         List {
             Section {
-                ForEach(likely) { DeviceLink(device: $0) }
+                ForEach(likely) { row(for: $0) }
                 if likely.isEmpty {
                     Text("None yet. Take the probe out of the booster and move closer.")
                         .foregroundStyle(.secondary)
@@ -19,31 +22,49 @@ struct NearbyDevicesView: View {
                 Text("Looks like a TempSpike")
             }
             Section {
-                ForEach(others) { DeviceLink(device: $0) }
+                ForEach(named) { row(for: $0) }
             } header: {
-                Text("Everything else")
+                Text("Other named devices")
+            }
+            Section {
+                ForEach(unnamed) { row(for: $0) }
+            } header: {
+                Text("Unnamed devices")
             } footer: {
-                Text("Strongest signal first. If yours is here, hold the iPhone against the booster and it should move to the top.")
+                Text("Hold the iPhone against the booster. Its signal should be the one closest to zero.")
             }
         }
+        .searchable(text: $searchText, prompt: "Device name")
+        .autocorrectionDisabled()
         .navigationTitle("Nearby Devices")
         .onAppear { model.startBrowsing() }
         .onDisappear { model.stopBrowsing() }
+        .sheet(item: $selected) { device in
+            DeviceDetails(device: model.nearbyDevices.first { $0.id == device.id } ?? device)
+        }
     }
 
-    private var likely: [NearbyDevice] { model.nearbyDevices.filter(\.isLikelyProbe) }
-    private var others: [NearbyDevice] { model.nearbyDevices.filter { !$0.isLikelyProbe } }
+    private func row(for device: NearbyDevice) -> some View {
+        DeviceRow(device: device) { selected = device }
+    }
+
+    private var matches: [NearbyDevice] {
+        guard !searchText.isEmpty else { return model.nearbyDevices }
+        return model.nearbyDevices.filter { $0.name?.localizedCaseInsensitiveContains(searchText) == true }
+    }
+
+    private var likely: [NearbyDevice] { matches.filter(\.isLikelyProbe) }
+    private var named: [NearbyDevice] { matches.filter { !$0.isLikelyProbe && $0.name != nil } }
+    private var unnamed: [NearbyDevice] { matches.filter { !$0.isLikelyProbe && $0.name == nil } }
 }
 
-private struct DeviceLink: View {
+private struct DeviceRow: View {
     @Environment(CookModel.self) private var model
-    @State private var isShowingDetails = false
     let device: NearbyDevice
+    let action: () -> Void
 
     var body: some View {
-        Button {
-            isShowingDetails = true
-        } label: {
+        Button(action: action) {
             LabeledContent {
                 Text("\(device.latest.rssi) dBm").monospacedDigit()
             } label: {
@@ -52,7 +73,6 @@ private struct DeviceLink: View {
             }
         }
         .tint(.primary)
-        .sheet(isPresented: $isShowingDetails) { DeviceDetails(device: device) }
     }
 }
 
