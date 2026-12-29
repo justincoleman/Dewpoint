@@ -23,12 +23,15 @@ struct CookLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         MiniGauge(state: context.state, isStale: context.isStale, lineWidth: 5)
-                            .frame(width: 40, height: 40)
+                            .frame(width: 38, height: 38)
                         MeatTemperature(state: context.state, isStale: context.isStale)
-                            .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                            .font(.system(.title, design: .rounded, weight: .semibold))
+                            // Without this, the narrow region wraps the degree sign onto its own line.
+                            .fixedSize()
                     }
+                    .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing) {
@@ -38,6 +41,10 @@ struct CookLiveActivity: Widget {
                     }
                     .font(.subheadline)
                     .monospacedDigit()
+                    .fixedSize()
+                    // Keeps the top line clear of the rounded corner.
+                    .padding(.trailing, 8)
+                    .padding(.top, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     StatusLine(state: context.state, isStale: context.isStale)
