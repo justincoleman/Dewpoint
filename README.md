@@ -6,6 +6,10 @@ No account, no cloud, no pairing. It reads the thermometer over Bluetooth and th
 
 ![Meaty on an iPhone: ready to cook, nearly done with the chart, target reached, and dark mode](Screenshots/hero.png)
 
+It works on the iPhone Duo too. I made Meaty because the official app doesn't support the Duo at all.
+
+![Meaty on the iPhone Duo's outer screen, showing the same four states](Screenshots/duo.png)
+
 ## What it does
 
 - Shows live meat and ambient temperature, plus the probe's battery.
