@@ -19,6 +19,10 @@ It works on the iPhone Duo too. I made Meaty because the official app doesn't su
 - Charts the whole cook.
 - Has widgets for the Home Screen and Lock Screen.
 
+Once a cook is going, you can keep an eye on it without opening the app.
+
+![Meaty's Live Activity on the Lock Screen and in the Dynamic Island](Screenshots/live-activity.png)
+
 ## Install it
 
 Meaty isn't on the App Store, so you build it yourself. You need a Mac with Xcode 26 or later and an iPhone on iOS 26 or later.
