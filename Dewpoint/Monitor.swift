@@ -21,8 +21,38 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   private let file = URL.documentsDirectory.appending(path: "rooms.json")
   var storageError: String?
 
+  var previewMode: Bool {
+    #if DEBUG && targetEnvironment(simulator)
+      ProcessInfo.processInfo.arguments.contains("-DewpointPreview")
+    #else
+      false
+    #endif
+  }
   override init() {
     super.init()
+    #if DEBUG && targetEnvironment(simulator)
+      if previewMode {
+        let now = Date()
+        for i in 0...1 {
+          let id = UUID()
+          let samples = (0..<1440).compactMap { minute -> Sample? in
+            let t = Double(minute) / 1440 * 2 * Double.pi
+            let humidity = 46 + i * 5 - Int((6 * sin(t)).rounded())
+            return Sample.decode(
+              name: "TP350", bytes: [194, UInt8(220 - i * 9), 0, UInt8(humidity), 2, 44],
+              at: now.addingTimeInterval(Double(minute - 1439) * 60))
+          }
+          guard let last = samples.last else { continue }
+          var r = Room(id: id, name: "TP350", sample: last)
+          r.alias = i == 0 ? "Living Room" : "Bedroom"
+          r.fillGaps(samples, now: now)
+          rooms.append(r)
+        }
+        selected = rooms.first?.id
+        status = "Simulator · Sample readings"
+        return
+      }
+    #endif
     if FileManager.default.fileExists(atPath: file.path) {
       do { rooms = try JSONDecoder().decode([Room].self, from: Data(contentsOf: file)) } catch {
         storageError = "Couldn’t load saved readings."
@@ -33,6 +63,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   }
 
   func setActive(_ enabled: Bool) {
+    guard !previewMode else { return }
     active = enabled
     if enabled {
       if let central {
@@ -91,6 +122,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   }
 
   func importPreview() {
+    guard !previewMode else { return }
     guard storageError == nil, let id = sync.target, id == room?.id,
       let index = rooms.firstIndex(where: { $0.id == id }), !sync.preview.isEmpty
     else { return }
@@ -110,6 +142,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   }
 
   func save(force: Bool = false) {
+    guard !previewMode else { return }
     guard let room else { return }
     if force || Date().timeIntervalSince(lastSave) >= 60 {
       UserDefaults.standard.set(room.id.uuidString, forKey: "room")

@@ -23,7 +23,7 @@ struct HistoryControls: View {
           "Latest in download",
           value: "\(newest.temperature(monitor.fahrenheit)) · \(newest.humidity)%")
         Button("Fill gaps in \(room.title)") { monitor.importPreview() }
-          .disabled(monitor.storageError != nil)
+          .disabled(monitor.storageError != nil || monitor.previewMode)
         Button("Discard preview", role: .cancel) { sync.clear() }
       } else {
         Picker("Protocol", selection: $mode) {
@@ -31,7 +31,7 @@ struct HistoryControls: View {
         }.pickerStyle(.segmented)
         Button("Download last 24 hours", systemImage: "arrow.down.circle") {
           confirm = true
-        }.disabled(monitor.storageError != nil)
+        }.disabled(monitor.storageError != nil || monitor.previewMode)
         if !sync.message.isEmpty { Text(sync.message).font(.footnote) }
       }
       if !sync.trace.isEmpty {

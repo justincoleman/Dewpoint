@@ -4,7 +4,7 @@ A native iPhone reader for TempPro and ThermoPro Bluetooth hygrometers. Forked f
 
 ## Run on your iPhone
 
-1. Open Dewpoint.xcodeproj in Xcode 26 or later. Select the Dewpoint scheme and a physical iPhone running iOS 26 or later.
+1. Open Dewpoint.xcodeproj in Xcode 27.1 or later. Select the Dewpoint scheme and a physical iPhone running iOS 26 or later.
 2. In Signing & Capabilities choose your development team for both Dewpoint and DewpointWidgets. Register the same App Group on both. If identifiers are taken, change both bundle IDs (keep the .Widgets suffix), both entitlements and Snapshot.group in ProbeKit/Sources/ProbeKit/Climate.swift to match. If your team cannot use App Groups, remove that capability from both targets for an app-only test. Widgets need it to receive readings.
 3. Close the manufacturer's app, bring the sensor close, press Run and grant Bluetooth access. Keep Dewpoint open. Tap the sensor name to switch rooms. Rename each sensor after matching its display.
 4. Compare humidity and temperature with the LCD over several updates. Under Bluetooth diagnostics, copy the displayed model and hex bytes alongside the LCD values if decoding fails. No packets? Check the Bluetooth permission, batteries and other connected apps.
@@ -43,3 +43,18 @@ xcodebuild -project Dewpoint.xcodeproj -scheme Dewpoint -destination 'generic/pl
 The original repository is the upstream remote. From the extracted repository with GitHub CLI authenticated, run `bash publish-fork.sh`. This creates a **public** Dewpoint fork in your personal GitHub account and pushes the current committed main branch. If you already created that fork, the script verifies its parent before pushing. It never force-pushes. If upstream has advanced, merge upstream/main locally and resolve any conflicts before retrying.
 
 MIT license. See LICENSE and THIRD_PARTY_NOTICES.md.
+
+## iPhone Duo · build 3
+
+Build with the **iOS 27.1 SDK or newer** for edge-to-edge resizing on both displays. The minimum deployment target remains iOS 26. The dashboard measures the window on every resize. When two text-scaled columns fit, live readings and sensor downloads stay on the left while the chart and settings scroll independently on the right. Narrow layouts and accessibility sizes use one column.
+
+In the iPhone Duo simulator, run the Debug scheme with the launch argument `-DewpointPreview` to show simulated sensor readings without Bluetooth. Change the room, chart metric and time range, then fold, unfold, rotate and resize in Split View. Check that selections persist and text remains readable at larger sizes. Verify the side status bar and camera do not obstruct controls. Test Bluetooth separately on real hardware.
+
+To check the SDK and capture a native screenshot with one Duo simulator booted:
+
+```sh
+xcrun --sdk iphoneos --show-sdk-version
+xcrun simctl io booted screenshot Dewpoint-Duo.png
+```
+
+See [Apple’s iPhone Duo preparation guide](https://developer.apple.com/iphone-duo/prepare/).
