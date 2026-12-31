@@ -11,7 +11,8 @@ public struct Sample: Codable, Equatable, Sendable {
     // byte is part of the temperature, so don't strip a company header.
     let model = name.uppercased().prefix(while: { $0.isLetter || $0.isNumber })
     guard
-      ["TP350", "TP357", "TP357S", "TP358", "TP358S", "TP359", "TP393"].contains(String(model)),
+      ["TP350", "TP350S", "TP357", "TP357S", "TP358", "TP358S", "TP359", "TP393"].contains(
+        String(model)),
       bytes.count >= 6, [0xc2, 0x82].contains(bytes[0]), bytes[3] <= 100
     else { return nil }
     let raw = UInt16(bytes[1]) | UInt16(bytes[2]) << 8
@@ -69,5 +70,24 @@ public struct Snapshot: Codable, Sendable {
     title = room.title
     reading = room.latest
     self.fahrenheit = fahrenheit
+  }
+}
+
+extension Room {
+  /// Fill missing UTC minutes. Phone observations and the live tile always win.
+  @discardableResult public mutating func fillGaps(_ readings: [Sample], now: Date) -> Int {
+    func minute(_ date: Date) -> Int { Int(floor(date.timeIntervalSince1970 / 60)) }
+    let cutoff = now.addingTimeInterval(-86400)
+    var seen = Set(history.map { minute($0.time) })
+    var added = 0
+    for sample in readings where sample.time >= cutoff && sample.time <= now {
+      if seen.insert(minute(sample.time)).inserted {
+        history.append(sample)
+        added += 1
+      }
+    }
+    history.removeAll { $0.time < cutoff }
+    history.sort { $0.time < $1.time }
+    return added
   }
 }

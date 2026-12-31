@@ -32,6 +32,7 @@ struct Dashboard: View {
             Menu {
               ForEach(monitor.rooms) { sensor in
                 Button(sensor.title + " · " + String(sensor.id.uuidString.prefix(4))) {
+                  if monitor.selected != sensor.id { monitor.sync.clear() }
                   monitor.selected = sensor.id
                   monitor.save(force: true)
                 }
@@ -47,7 +48,8 @@ struct Dashboard: View {
               editing = true
             }
           }
-          Section("Recorded on this iPhone") {
+          HistoryControls(monitor: monitor, room: room).id(room.id)
+          Section("Recent readings") {
             Picker("Measurement", selection: $humidity) {
               Text("Humidity").tag(true)
               Text("Temperature").tag(false)
@@ -81,7 +83,7 @@ struct Dashboard: View {
             }
           }
         } footer: {
-          Text("Dewpoint listens while open. Widgets show the last saved reading.")
+          Text("Dewpoint 0.2 listens while open. Widgets show the last saved reading.")
         }
       }
       .navigationTitle("Dewpoint")

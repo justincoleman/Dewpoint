@@ -6,6 +6,7 @@ import WidgetKit
 
 @MainActor @Observable
 final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
+  let sync = HistorySession()
   private var central: CBCentralManager?
   private var active = false
   private var lastSave = Date.distantPast
@@ -40,6 +41,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
         central = CBCentralManager(delegate: self, queue: .main)
       }
     } else {
+      if sync.busy { sync.clear("Download cancelled when Dewpoint left the foreground.") }
       central?.stopScan()
       save(force: true)
     }
@@ -86,6 +88,19 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
       if selected == nil { selected = id }
     }
     save()
+  }
+
+  func importPreview() {
+    guard storageError == nil, let id = sync.target, id == room?.id,
+      let index = rooms.firstIndex(where: { $0.id == id }), !sync.preview.isEmpty
+    else { return }
+    var updated = rooms
+    let count = updated[index].fillGaps(sync.preview, now: .now)
+    do {
+      try JSONEncoder().encode(updated).write(to: file, options: .atomic)
+      rooms = updated
+      sync.clear("Added \(count) missing minutes to \(updated[index].title).")
+    } catch { storageError = "Import failed. Saved history was unchanged." }
   }
 
   func rename(_ alias: String) {

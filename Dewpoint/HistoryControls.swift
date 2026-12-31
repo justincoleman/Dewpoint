@@ -1,0 +1,67 @@
+import Foundation
+import ProbeKit
+import SwiftUI
+
+struct HistoryControls: View {
+  let monitor: Monitor
+  let room: Room
+  @State private var mode = HistoryMode.classic
+  @State private var confirm = false
+  private var sync: HistorySession { monitor.sync }
+
+  var body: some View {
+    Section {
+      if sync.busy {
+        ProgressView(sync.message)
+        Button("Cancel download", role: .cancel) { sync.clear("Download cancelled.") }
+      } else if let oldest = sync.preview.first, let newest = sync.preview.last {
+        Text(sync.message)
+        LabeledContent("From", value: oldest.time.formatted(date: .abbreviated, time: .shortened))
+        LabeledContent(
+          "Through", value: newest.time.formatted(date: .abbreviated, time: .shortened))
+        LabeledContent(
+          "Latest in download",
+          value: "\(newest.temperature(monitor.fahrenheit)) · \(newest.humidity)%")
+        Button("Fill gaps in \(room.title)") { monitor.importPreview() }
+          .disabled(monitor.storageError != nil)
+        Button("Discard preview", role: .cancel) { sync.clear() }
+      } else {
+        Picker("Protocol", selection: $mode) {
+          ForEach(HistoryMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }.pickerStyle(.segmented)
+        Button("Download last 24 hours", systemImage: "arrow.down.circle") {
+          confirm = true
+        }.disabled(monitor.storageError != nil)
+        if !sync.message.isEmpty { Text(sync.message).font(.footnote) }
+      }
+      if !sync.trace.isEmpty {
+        DisclosureGroup("Transfer diagnostics") {
+          Text(sync.trace).font(.caption.monospaced()).textSelection(.enabled)
+          ShareLink(item: sync.trace) {
+            Label("Share diagnostics", systemImage: "square.and.arrow.up")
+          }
+        }
+      }
+    } header: {
+      Text("Sensor history · Experimental")
+    } footer: {
+      Text(
+        "Try Classic first for TP350. S-series sets the sensor clock. Keep Dewpoint open. Times are estimated at one-minute intervals. Existing readings take priority."
+      )
+    }
+    .onAppear { mode = room.name.uppercased().hasPrefix("TP357S") ? .seriesS : .classic }
+    .confirmationDialog(
+      "Download from \(room.name) · \(String(room.id.uuidString.prefix(4)))?",
+      isPresented: $confirm, titleVisibility: .visible
+    ) {
+      Button(mode == .classic ? "Request history" : "Set sensor clock and request history") {
+        sync.start(room, mode: mode)
+      }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text(
+        "Only connect to your own sensor. These protocols are experimental. Review the preview before importing."
+      )
+    }
+  }
+}
