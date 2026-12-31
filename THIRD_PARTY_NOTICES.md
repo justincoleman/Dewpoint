@@ -1,6 +1,6 @@
 # Third-party notices
 
-The advertisement layouts, the battery curve and the captured test frames in `ProbeKit` are ported from [thermopro-ble](https://github.com/Bluetooth-Devices/thermopro-ble). Its parser is based on [bleparser](https://github.com/Ernst79/bleparser). Both are under the MIT License.
+The advertisement layouts, the battery flags and the captured test frames in `ProbeKit` are ported from [thermopro-ble](https://github.com/Bluetooth-Devices/thermopro-ble). Its parser is based on [bleparser](https://github.com/Ernst79/bleparser). Both are under the MIT License.
 
 ## thermopro-ble
 

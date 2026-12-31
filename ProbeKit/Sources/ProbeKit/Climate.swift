@@ -1,0 +1,73 @@
+import Foundation
+
+public struct Sample: Codable, Equatable, Sendable {
+  public let time: Date
+  public let celsius: Double
+  public let humidity: Int
+  public let battery: String
+
+  public static func decode(name: String, bytes: [UInt8], at time: Date = Date()) -> Sample? {
+    // Core Bluetooth includes the two manufacturer ID bytes. The second
+    // byte is part of the temperature, so don't strip a company header.
+    let model = name.uppercased().prefix(while: { $0.isLetter || $0.isNumber })
+    guard
+      ["TP350", "TP357", "TP357S", "TP358", "TP358S", "TP359", "TP393"].contains(String(model)),
+      bytes.count >= 6, [0xc2, 0x82].contains(bytes[0]), bytes[3] <= 100
+    else { return nil }
+    let raw = UInt16(bytes[1]) | UInt16(bytes[2]) << 8
+    let degrees = Double(Int16(bitPattern: raw)) / 10
+    guard (-50...100).contains(degrees) else { return nil }
+    return Sample(
+      time: time, celsius: degrees, humidity: Int(bytes[3]),
+      battery: ["Low", "Medium", "Good", "Unknown"][Int(bytes[4] & 3)])
+  }
+
+  public var dewPoint: Double? {
+    guard humidity > 0 else { return nil }
+    let a = log(Double(humidity) / 100) + 17.62 * celsius / (243.12 + celsius)
+    return 243.12 * a / (17.62 - a)
+  }
+
+  public func temperature(_ fahrenheit: Bool) -> String {
+    Self.format(celsius, fahrenheit)
+  }
+
+  public static func format(_ c: Double, _ fahrenheit: Bool) -> String {
+    String(format: "%.1f°%@", fahrenheit ? c * 1.8 + 32 : c, fahrenheit ? "F" : "C")
+  }
+}
+
+public struct Room: Identifiable, Codable, Sendable {
+  public let id: UUID
+  public let name: String
+  public var alias = ""
+  public var title: String { alias.isEmpty ? name : alias }
+  public private(set) var latest: Sample
+  public private(set) var history: [Sample]
+  public init(id: UUID, name: String, sample: Sample) {
+    self.id = id
+    self.name = name
+    latest = sample
+    history = [sample]
+  }
+
+  public mutating func receive(_ value: Sample) {
+    guard value.time >= latest.time else { return }
+    latest = value
+    if let last = history.last, value.time.timeIntervalSince(last.time) < 60 { return }
+    history.removeAll { value.time.timeIntervalSince($0.time) > 86400 }
+    history.append(value)
+  }
+}
+
+public struct Snapshot: Codable, Sendable {
+  public let title: String
+  public let reading: Sample
+  public let fahrenheit: Bool
+  public static let group = "group.com.justincoleman.Dewpoint"
+  public init(room: Room, fahrenheit: Bool) {
+    title = room.title
+    reading = room.latest
+    self.fahrenheit = fahrenheit
+  }
+}

@@ -1,52 +1,33 @@
-# Meaty
+# Dewpoint
 
-A free, open source iPhone app for TempSpike wireless meat thermometers (sold as ThermoPro and TempPro). It shows how hot your meat is, how far it has to go, and sounds an alarm when it's done.
+A native iPhone reader for TempPro and ThermoPro Bluetooth hygrometers. Forked from [Matt Birchler’s Meaty](https://github.com/mattbirchler/Meaty) at e89bd5f. This first build replaces cooking sessions with room monitoring. No pairing, account, network service or cloud storage.
 
-No account, no cloud, no pairing. It reads the thermometer over Bluetooth and that's it.
+## Run on your iPhone
 
-![Meaty on an iPhone: ready to cook, nearly done with the chart, target reached, and dark mode](Screenshots/hero.png)
+1. Open Dewpoint.xcodeproj in Xcode 26 or later. Select the Dewpoint scheme and a physical iPhone running iOS 26 or later.
+2. In Signing & Capabilities choose your development team for both Dewpoint and DewpointWidgets. Register the same App Group on both. If identifiers are taken, change both bundle IDs (keep the .Widgets suffix), both entitlements and Snapshot.group in ProbeKit/Sources/ProbeKit/Climate.swift to match. If your team cannot use App Groups, remove that capability from both targets for an app-only test. Widgets need it to receive readings.
+3. Close the manufacturer's app, bring the sensor close, press Run and grant Bluetooth access. Keep Dewpoint open. Tap the sensor name to switch rooms. Rename each sensor after matching its display.
+4. Compare humidity and temperature with the LCD over several updates. Under Bluetooth diagnostics, copy the displayed model and hex bytes alongside the LCD values if decoding fails. No packets? Check the Bluetooth permission, batteries and other connected apps.
+5. After two minutes check the chart, background the app and add a widget. Verify the timestamp ages while the app is closed. Reopen and confirm the room name and history persist.
 
-It works on the iPhone Duo too. I made Meaty because the official app doesn't support the Duo at all.
+## Coverage and limitations
 
-![Meaty on the iPhone Duo's outer screen, showing the same four states](Screenshots/duo.png)
+The decoder targets TP350, TP357/S, TP358/S, TP359 and TP393. Captured fixtures cover TP357, TP357S, TP358, TP358S and TP393. TP350 and TP359 use synthetic tests and still need real device checks. No model has been tested end to end in this fork yet. See [Theengs TP350](https://decoder.theengs.io/devices/TP350.html) and [thermopro-ble](https://github.com/Bluetooth-Devices/thermopro-ble). Battery labels are coarse estimates.
 
-## What it does
+Core Bluetooth passes the full manufacturer record. Bytes 1–2 are signed little-endian tenths of °C, byte 3 is percent RH and the low two bits of byte 4 indicate battery state. The app ignores unsupported names, short records, unknown headers and invalid values. Diagnostics only show TP3 advertisements with manufacturer data.
 
-- Shows live meat and ambient temperature, plus the probe's battery.
-- Sounds an alarm at your target temperature, even with the silent switch on.
-- Warns you if no reading has come in for 5 minutes.
-- Puts the temperature on your Lock Screen and in the Dynamic Island.
-- Charts the whole cook.
-- Has widgets for the Home Screen and Lock Screen.
+Dewpoint records nearby supported sensors while open, saving roughly one sample per minute per peripheral. The chart covers up to 24 hours. Points leave gaps visible. A saved room remains on the phone when out of range. Widgets display a timestamped snapshot of the selected room. iOS controls refresh timing. There is no sensor history download, unattended logging, alarm, remote access or Live Activity in this build.
 
-Once a cook is going, you can keep an eye on it without opening the app.
+## Checks
 
-![Meaty's Live Activity on the Lock Screen and in the Dynamic Island](Screenshots/live-activity.png)
+Run `swift test --package-path ProbeKit` to test the portable decoder and storage logic. To check iOS compilation on a Mac with Xcode selected, run:
 
-## Install it
+```sh
+xcodebuild -project Dewpoint.xcodeproj -scheme Dewpoint -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
 
-Meaty isn't on the App Store, so you build it yourself. You need a Mac with Xcode 26 or later and an iPhone on iOS 26 or later.
+## Publish the local fork
 
-1. Download this project and open `Meaty.xcodeproj`.
-2. Click Meaty at the top of the sidebar, then pick your own team under Signing & Capabilities for both `Meaty` and `MeatyWidgets`.
-3. Plug in your iPhone, choose it at the top of the window, and press Run.
-4. Take the probe out of its booster, close the TempPro app, and allow Bluetooth.
+The original repository is the upstream remote. From the extracted repository with GitHub CLI authenticated, run `bash publish-fork.sh`. This creates a **public** Dewpoint fork in your personal GitHub account and pushes the current committed main branch. If you already created that fork, the script verifies its parent before pushing. It never force-pushes. If upstream has advanced, merge upstream/main locally and resolve any conflicts before retrying.
 
-Meaty finds the thermometer by itself. If it doesn't, pick it in Settings > Nearby Devices.
-
-## Good to know
-
-- Alerts are immediate while the app is open, which is why it keeps the screen on during a cook. With the screen dark, iOS can hold readings back for minutes.
-- The thermometer reports whole °C, so the display moves in steps of about 2 °F.
-- It follows 1 probe at a time. On a twin unit, pick which one in Settings.
-- It can't set the alarm on the booster itself. Nobody seems to have worked out that part of the protocol.
-
-There's a lot more detail in the [technical notes](TECHNICAL.md), including how alerts and widgets behave and what to check with a real thermometer.
-
-## Credits
-
-The frame layouts, the battery curve and the captured test frames come from [thermopro-ble](https://github.com/Bluetooth-Devices/thermopro-ble). See `THIRD_PARTY_NOTICES.md`. The app isn't affiliated with ThermoPro or TempPro.
-
-## License
-
-MIT. See `LICENSE`. The parts ported from other projects keep their own MIT notices, in `THIRD_PARTY_NOTICES.md`.
+MIT license. See LICENSE and THIRD_PARTY_NOTICES.md.
