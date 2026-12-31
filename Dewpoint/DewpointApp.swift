@@ -97,8 +97,10 @@ struct Dashboard: View {
     VStack(spacing: 12) {
       VStack(alignment: .leading, spacing: 12) {
         notice
-        periodPicker.frame(maxWidth: minimumColumn)
+        periodPicker
       }
+      // Stays within the leading half, clear of the hinge.
+      .frame(maxWidth: minimumColumn)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal)
       SplitColumns {
