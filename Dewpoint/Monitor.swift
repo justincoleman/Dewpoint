@@ -15,7 +15,11 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   var status = "Starting Bluetooth…"
   private var blocked = false
   /// Something the person needs to fix before readings can arrive or be saved.
-  var problem: String? { storageError ?? (blocked ? status : nil) }
+  var problem: String? {
+    if let storageError { return storageError }
+    if !archive.unreadable.isEmpty { return "Couldn’t load long-term history." }
+    return blocked ? status : nil
+  }
   var diagnostics = [String: String]()
   var rooms = [Room]()
   var selected: UUID?
@@ -25,6 +29,8 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   var storageError: String?
   /// Set when rooms.json exists but can't be read, so saving never replaces it.
   private var loadFailed = false
+  private(set) var archive = HistoryArchive(directory: .documentsDirectory)
+  private var lastArchive = Date.distantPast
 
   var previewMode: Bool {
     #if DEBUG && targetEnvironment(simulator)
@@ -52,6 +58,20 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
           r.alias = i == 0 ? "Living Room" : "Bedroom"
           r.fillGaps(samples, now: now)
           rooms.append(r)
+          // A year of hourly readings with daily and seasonal swings and one gap.
+          archive.add(
+            (1...(365 * 48)).compactMap { half in
+              let days = Double(half) / 48
+              guard !(40..<47).contains(days) else { return nil }
+              let season = cos(days / 365 * 2 * .pi)
+              let daily = sin(days * 2 * .pi)
+              return Sample.decode(
+                name: "TP350",
+                bytes: [
+                  194, UInt8(215 - i * 9 - Int(18 * season + 12 * daily)), 0,
+                  UInt8(48 + i * 4 - Int(9 * season + 5 * daily)), 2, 44,
+                ], at: now.addingTimeInterval(-days * 86400))
+            }, to: id)
         }
         selected = rooms.first?.id
         status = "Simulator · Sample readings"
@@ -64,6 +84,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
         storageError = "Couldn’t load saved readings."
       }
     }
+    for room in rooms { archive.add(room.history, to: room.id) }
     selected =
       UUID(uuidString: UserDefaults.standard.string(forKey: "room") ?? "") ?? rooms.first?.id
   }
@@ -139,6 +160,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
       try JSONEncoder().encode(updated).write(to: file, options: .atomic)
       rooms = updated
       sync.clear("Added \(count) missing minutes to \(updated[index].title).")
+      save(force: true)
     } catch { storageError = "Import failed. Saved history was unchanged." }
   }
 
@@ -164,7 +186,13 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
       UserDefaults.standard.set(room.id.uuidString, forKey: "room")
       UserDefaults.standard.set(!fahrenheit, forKey: "metric")
       if !loadFailed {
+        for room in rooms { archive.add(room.history, to: room.id) }
         do {
+          // Hourly history goes first, because minute readings expire from rooms.json.
+          if force || Date().timeIntervalSince(lastArchive) >= 3600 {
+            try archive.save()
+            lastArchive = Date()
+          }
           try JSONEncoder().encode(rooms).write(to: file, options: .atomic)
           lastSave = Date()
           storageError = nil

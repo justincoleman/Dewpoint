@@ -21,7 +21,7 @@ struct DewpointApp: App {
 
 struct Dashboard: View {
   let monitor: Monitor
-  @AppStorage("hours") private var hours = 24
+  @AppStorage("hours") private var period = Period.day
   @State private var showingSettings = false
   @ScaledMetric(relativeTo: .body) private var minimumColumn: CGFloat = 320
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -134,12 +134,16 @@ struct Dashboard: View {
   }
 
   private func card(_ room: Room, _ metric: Metric) -> some View {
-    MetricCard(room: room, metric: metric, fahrenheit: monitor.fahrenheit, hours: hours)
+    MetricCard(
+      room: room, archive: monitor.archive.rooms[room.id] ?? [], metric: metric,
+      fahrenheit: monitor.fahrenheit, period: period)
   }
 
   private var periodPicker: some View {
-    Picker("Period", selection: $hours) {
-      ForEach([1, 6, 24], id: \.self) { Text("\($0)h").tag($0) }
+    Picker("Period", selection: $period) {
+      ForEach(Period.allCases, id: \.self) {
+        Text($0.label).accessibilityLabel($0.spokenLabel).tag($0)
+      }
     }
     .pickerStyle(.segmented)
   }
