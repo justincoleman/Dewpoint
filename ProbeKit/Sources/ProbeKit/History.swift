@@ -41,6 +41,19 @@ public struct DayTransfer: Sendable {
   private var stream: [UInt8] = []
   public var progress: Int { mode == .classic ? pages.count * 5 : max(0, (stream.count - 7) / 3) }
 
+  /// What arrived so far, to tell a short history from a dropped connection.
+  public var summary: String {
+    switch mode {
+    case .classic:
+      guard let first = pages.keys.min(), let last = pages.keys.max() else {
+        return "No history packets"
+      }
+      let blank = pages.values.filter { $0.allSatisfy { $0 == 0xff } }.count
+      return "\(pages.count) of 288 packets, numbers \(first) to \(last), \(blank) blank"
+    case .seriesS: return stream.isEmpty ? "No history bytes" : "\(stream.count) history bytes"
+    }
+  }
+
   public init(mode: HistoryMode, requestTime: Date) {
     self.mode = mode
     anchor = Date(timeIntervalSince1970: floor(requestTime.timeIntervalSince1970 / 60) * 60)

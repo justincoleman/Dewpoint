@@ -78,6 +78,16 @@ private let framed: [UInt8] = [204, 204, 1, 7, 0, 0, 0, 200, 0, 55, 206, 255, 80
   #expect(throws: TransferError.self) { try day.accept(bad) }
 }
 
+@Test func summaryCountsPackets() throws {
+  var day = DayTransfer(mode: .classic, requestTime: date)
+  #expect(day.summary == "No history packets")
+  for index in 3...5 {
+    let value: UInt8 = index == 5 ? 20 : 0xff
+    #expect(try day.accept([167, UInt8(index), 0, 0] + Array(repeating: value, count: 15)) == nil)
+  }
+  #expect(day.summary == "3 of 288 packets, numbers 3 to 5, 2 blank")
+}
+
 @Test func expiredPreview() throws {
   let phone = Sample(time: date, celsius: 21, humidity: 54, battery: "Good")
   var room = Room(id: UUID(), name: "TP350", sample: phone)

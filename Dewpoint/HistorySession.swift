@@ -40,6 +40,7 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
   }
 
   func finish(_ status: String) {
+    if let transfer { trace += "\n" + transfer.summary + "\n" + status }
     busy = false
     deadline?.cancel()
     sender?.cancel()
