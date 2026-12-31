@@ -49,8 +49,9 @@ struct Dashboard: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
       }
-      .background(Color(.systemGroupedBackground))
+      .background { background.ignoresSafeArea() }
       .navigationTitle(monitor.room?.title ?? "Dewpoint")
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         if monitor.rooms.count > 1 {
           ToolbarItem(placement: .topBarTrailing) { roomPicker }
@@ -75,46 +76,61 @@ struct Dashboard: View {
     }
   }
 
-  /// One scrolling column of full-width cards.
+  private var background: some View {
+    let comfort = monitor.room.map { Comfort(humidity: $0.latest.humidity) } ?? .comfortable
+    return Theme.background(comfort).id(comfort).transition(.opacity)
+      .animation(.easeInOut(duration: 1), value: comfort)
+  }
+
+  /// One scrolling column: the room now, then its history.
   private func stack(_ room: Room) -> some View {
-    let tiles =
-      typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
-    return column {
-      notice
-      periodPicker
-      card(room, .humidity)
-      card(room, .temperature)
-      tiles {
-        DewPointTile(room: room, fahrenheit: monitor.fahrenheit)
-        SensorTile(room: room)
-      }
+    column {
+      now(room, dial: 320)
+      history(room)
     }
   }
 
-  /// Two matching halves that part at the hinge when the phone is partly folded.
+  /// The room now beside its history, parting at the hinge when partly folded.
   private func columns(_ room: Room) -> some View {
-    VStack(spacing: 12) {
-      VStack(alignment: .leading, spacing: 12) {
-        notice
-        periodPicker
+    SplitColumns {
+      column(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 6)) {
+        Spacer(minLength: 0)
+        now(room, dial: 380)
+        Spacer(minLength: 0)
       }
-      // Stays within the leading half, clear of the hinge.
-      .frame(maxWidth: minimumColumn)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal)
-      SplitColumns {
-        column(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 6)) {
-          card(room, .humidity)
-          DewPointTile(room: room, fahrenheit: monitor.fahrenheit)
-        }
-      } trailing: {
-        column(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 16)) {
-          card(room, .temperature)
-          SensorTile(room: room)
-        }
+    } trailing: {
+      column(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 16)) { history(room) }
+    }
+  }
+
+  @ViewBuilder private func now(_ room: Room, dial: CGFloat) -> some View {
+    notice
+    // Checked every few seconds, so a lost signal shows even though nothing arrives.
+    TimelineView(.periodic(from: .now, by: 5)) { clock in
+      let isLive = clock.date.timeIntervalSince(room.latest.time) <= 90
+      VStack(spacing: 2) {
+        HumidityDial(sample: room.latest, isLive: isLive).frame(maxWidth: dial)
+        SignalRow(sample: room.latest, isLive: isLive)
       }
     }
+    .padding(.vertical, 4)
+    let tiles =
+      typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+    tiles {
+      Tile(
+        title: "Temperature", symbol: "thermometer.medium", color: Theme.temperature,
+        value: room.latest.temperature(monitor.fahrenheit))
+      Tile(
+        title: "Dew point", symbol: "drop.fill", color: Theme.humidity,
+        value: room.latest.dewPoint.map { Sample.format($0, monitor.fahrenheit) } ?? "—")
+    }
+  }
+
+  @ViewBuilder private func history(_ room: Room) -> some View {
+    periodPicker
+    card(room, .humidity)
+    card(room, .temperature)
   }
 
   /// Fills the height it is given, and scrolls when larger text needs more.

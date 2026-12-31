@@ -6,7 +6,7 @@ enum Metric {
   case humidity, temperature
 
   var title: String { self == .humidity ? "Humidity" : "Temperature" }
-  var color: Color { self == .humidity ? .teal : .orange }
+  var color: Color { self == .humidity ? Theme.humidity : Theme.temperature }
 
   func unit(_ fahrenheit: Bool) -> String { self == .humidity ? "%" : (fahrenheit ? "°F" : "°C") }
 
@@ -86,37 +86,23 @@ enum Period: Int, CaseIterable {
   }
 }
 
-/// The current value of one measurement above its recent history.
+/// The history of one measurement, with its highest and lowest values.
 struct MetricCard: View {
   let room: Room
   let archive: [HourSummary]
   let metric: Metric
   let fahrenheit: Bool
   let period: Period
-  @ScaledMetric(relativeTo: .largeTitle) private var figure: CGFloat = 46
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: 10) {
       let header =
         typeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-        : AnyLayout(HStackLayout(alignment: .lastTextBaseline))
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+        : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
       header {
-        VStack(alignment: .leading, spacing: 0) {
-          Text(metric.title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-          HStack(alignment: .firstTextBaseline, spacing: 2) {
-            Text(metric.text(metric.value(room.latest, fahrenheit)))
-              .font(.system(size: figure, weight: .medium, design: .rounded))
-              .monospacedDigit()
-            Text(metric.unit(fahrenheit))
-              .font(.system(size: figure * 0.5, weight: .medium, design: .rounded))
-          }
-          .foregroundStyle(metric.color)
-          .lineLimit(1)
-          .minimumScaleFactor(0.5)
-        }
-        .accessibilityElement(children: .combine)
+        Text(metric.title).font(.headline)
         if !typeSize.isAccessibilitySize { Spacer() }
         TimelineView(.periodic(from: .now, by: 60)) { clock in range(at: clock.date) }
       }
@@ -135,21 +121,15 @@ struct MetricCard: View {
 
   @ViewBuilder private func range(at now: Date) -> some View {
     if let (low, high) = extremes(from: period.start(endingAt: now)) {
-      Grid(
-        alignment: typeSize.isAccessibilitySize ? .leading : .trailing,
-        horizontalSpacing: 6, verticalSpacing: 2
-      ) {
-        GridRow {
-          Text("High").foregroundStyle(.secondary)
-          Text(metric.text(high) + metric.unit(fahrenheit))
-        }
-        GridRow {
-          Text("Low").foregroundStyle(.secondary)
-          Text(metric.text(low) + metric.unit(fahrenheit))
-        }
+      HStack(spacing: 10) {
+        Text("Low \(Text(metric.text(low) + metric.unit(fahrenheit)).foregroundStyle(.primary))")
+        Text("High \(Text(metric.text(high) + metric.unit(fahrenheit)).foregroundStyle(.primary))")
       }
       .font(.subheadline)
+      .foregroundStyle(.secondary)
       .monospacedDigit()
+      .lineLimit(1)
+      .minimumScaleFactor(0.7)
       .accessibilityElement(children: .combine)
     }
   }
@@ -219,12 +199,21 @@ struct TrendChart: View, Equatable {
   private func line(_ points: [TrendPoint], start: Date) -> some View {
     let values = points.map { metric.value($0, fahrenheit) }
     let sizes = Dictionary(grouping: points, by: \.segment).mapValues(\.count)
+    let scale = domain(low: values.min(), high: values.max())
     return Chart(points) { point in
       let y = metric.value(point, fahrenheit)
       if sizes[point.segment] == 1 {
         PointMark(x: .value("Time", point.time), y: .value(metric.title, y))
           .symbolSize(24)
       } else {
+        AreaMark(
+          x: .value("Time", point.time), yStart: .value("Base", scale.lowerBound),
+          yEnd: .value(metric.title, y), series: .value("Segment", point.segment)
+        )
+        .foregroundStyle(
+          LinearGradient(
+            colors: [metric.color.opacity(0.28), metric.color.opacity(0)],
+            startPoint: .top, endPoint: .bottom))
         LineMark(
           x: .value("Time", point.time), y: .value(metric.title, y),
           series: .value("Segment", point.segment)
@@ -235,7 +224,7 @@ struct TrendChart: View, Equatable {
     // The newest reading can be up to a minute later than this clock tick, and
     // an hourly average is drawn at the middle of its hour.
     .chartXScale(domain: start...end.addingTimeInterval(period.usesArchive ? 1800 : 60))
-    .chartYScale(domain: domain(low: values.min(), high: values.max()))
+    .chartYScale(domain: scale)
     .overlay { if points.count < 2 { emptyNote } }
   }
 
@@ -312,53 +301,57 @@ struct TrendChart: View, Equatable {
   }
 }
 
-struct DewPointTile: View {
-  let room: Room
-  let fahrenheit: Bool
-  var body: some View {
-    Tile(title: "Dew point", symbol: "drop.fill") {
-      Text(room.latest.dewPoint.map { Sample.format($0, fahrenheit) } ?? "—")
-    }
-  }
-}
+/// Whether readings are arriving, and the sensor's battery.
+struct SignalRow: View {
+  let sample: Sample
+  let isLive: Bool
 
-struct SensorTile: View {
-  let room: Room
   var body: some View {
-    Tile(title: "Battery \(room.latest.battery.lowercased())", symbol: battery) {
-      TimelineView(.periodic(from: .now, by: 15)) { clock in
-        if clock.date.timeIntervalSince(room.latest.time) > 90 {
-          Text(room.latest.time.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))
-            .foregroundStyle(.orange)
-            .accessibilityLabel("Last seen \(room.latest.time.formatted(.relative(presentation: .numeric)))")
-        } else {
-          Text("Live")
-        }
+    HStack(spacing: 18) {
+      if isLive {
+        Label("Live", systemImage: "dot.radiowaves.left.and.right")
+      } else {
+        Label(
+          sample.time.formatted(.relative(presentation: .numeric)),
+          systemImage: "dot.radiowaves.left.and.right"
+        )
+        .foregroundStyle(Theme.temperature)
       }
+      Label("Battery \(sample.battery.lowercased())", systemImage: battery)
     }
+    .font(.subheadline)
+    .foregroundStyle(.secondary)
+    .lineLimit(1)
+    .minimumScaleFactor(0.7)
   }
 
   private var battery: String {
-    switch room.latest.battery {
+    switch sample.battery {
     case "Low": "battery.25percent"
     case "Medium": "battery.50percent"
-    case "Good": "battery.100percent"
-    default: "sensor.tag.radiowaves.forward"
+    default: "battery.100percent"
     }
   }
 }
 
-struct Tile<Value: View>: View {
+struct Tile: View {
   let title: String
   let symbol: String
-  @ViewBuilder let value: Value
+  let color: Color
+  let value: String
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Label(title, systemImage: symbol)
-        .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-        .labelStyle(.titleAndIcon)
-      value.font(.title2.weight(.medium)).fontDesign(.rounded).monospacedDigit()
+      Label {
+        Text(title).foregroundStyle(.secondary)
+      } icon: {
+        Image(systemName: symbol).foregroundStyle(color)
+      }
+      .font(.subheadline.weight(.medium))
+      Text(value)
+        .font(.system(.title, design: .rounded, weight: .semibold))
+        .monospacedDigit()
+        .contentTransition(.numericText())
     }
     .lineLimit(1)
     .minimumScaleFactor(0.7)
@@ -371,7 +364,6 @@ struct Tile<Value: View>: View {
 extension View {
   func cardStyle() -> some View {
     padding(16)
-      .background(
-        Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22, style: .continuous))
+      .background(Theme.card, in: .rect(cornerRadius: 22, style: .continuous))
   }
 }

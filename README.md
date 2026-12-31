@@ -16,7 +16,7 @@ The decoder targets TP350/S, TP357/S, TP358/S, TP359 and TP393. Captured fixture
 
 Core Bluetooth passes the full manufacturer record. Bytes 1–2 are signed little-endian tenths of °C, byte 3 is percent RH and the low two bits of byte 4 indicate battery state. The app ignores unsupported names, short records, unknown headers and invalid values. Diagnostics only show TP3 advertisements with manufacturer data.
 
-Dewpoint records nearby supported sensors while open, saving roughly one sample per minute per peripheral. The chart covers up to 24 hours. Lines break where readings are missing. A saved room remains on the phone when out of range. Widgets display a timestamped snapshot of the selected room. iOS controls refresh timing. There is no unattended logging, alarm, remote access or Live Activity in this build.
+Dewpoint records nearby supported sensors while open, saving roughly one sample per minute per peripheral. Minute readings are kept for 24 hours. Each hour's low, high and average is kept permanently, in one small file per room, for the 7-day, 30-day and 1-year charts. Lines break where readings are missing. The dial labels a room dry below 30%, comfortable from 30% and damp from 60%, in line with the EPA's advice to stay below 60%. A saved room remains on the phone when out of range. Widgets display a timestamped snapshot of the selected room. iOS controls refresh timing. There is no unattended logging, alarm, remote access or Live Activity in this build.
 
 ## Download a day of history (experimental)
 
@@ -46,7 +46,7 @@ MIT license. See LICENSE and THIRD_PARTY_NOTICES.md.
 
 ## iPhone Duo · build 3
 
-Build with the **iOS 27.1 SDK or newer** for edge-to-edge resizing on both displays. The minimum deployment target remains iOS 26. The dashboard measures the window on every resize. In wide windows with room for two text-scaled columns, humidity and temperature sit side by side and part at the hinge when the phone is partly folded. Tall and narrow windows and accessibility sizes stack the cards in one column.
+Build with the **iOS 27.1 SDK or newer** for edge-to-edge resizing on both displays. The minimum deployment target remains iOS 26. The dashboard measures the window on every resize. In wide windows with room for two text-scaled columns, the dial and the charts sit side by side and part at the hinge when the phone is partly folded. Tall and narrow windows and accessibility sizes stack everything in one column.
 
 In the iPhone Duo simulator, run the Debug scheme with the launch argument `-DewpointPreview` to show simulated sensor readings without Bluetooth. Change the room and time range, then fold, unfold, rotate and resize in Split View. Check that selections persist and text remains readable at larger sizes. Verify the side status bar and camera do not obstruct controls. Test Bluetooth separately on real hardware.
 
