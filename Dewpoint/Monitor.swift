@@ -13,6 +13,9 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   private var lastWidget = Date.distantPast
   private var lastPacket: [UUID: Date] = [:]
   var status = "Starting Bluetooth…"
+  private var blocked = false
+  /// Something the person needs to fix before readings can arrive or be saved.
+  var problem: String? { storageError ?? (blocked ? status : nil) }
   var diagnostics = [String: String]()
   var rooms = [Room]()
   var selected: UUID?
@@ -82,6 +85,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   }
 
   func centralManagerDidUpdateState(_ central: CBCentralManager) {
+    blocked = [.unauthorized, .poweredOff, .unsupported].contains(central.state)
     switch central.state {
     case .poweredOn:
       guard active else { return }
@@ -138,9 +142,18 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     } catch { storageError = "Import failed. Saved history was unchanged." }
   }
 
+  func select(_ id: UUID?) {
+    guard let id, id != room?.id else { return }
+    sync.clear()
+    selected = id
+    save(force: true)
+  }
+
   func rename(_ alias: String) {
     guard let index = rooms.firstIndex(where: { $0.id == room?.id }) else { return }
-    rooms[index].alias = alias.trimmingCharacters(in: .whitespacesAndNewlines)
+    let alias = alias.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard alias != rooms[index].alias else { return }
+    rooms[index].alias = alias
     save(force: true)
   }
 

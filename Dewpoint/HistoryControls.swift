@@ -43,7 +43,7 @@ struct HistoryControls: View {
         }
       }
     } header: {
-      Text("Sensor history · Experimental")
+      Text("Experimental")
     } footer: {
       Text(
         "Try Classic first for TP350. S-series sets the sensor clock. Keep Dewpoint open. Times are estimated at one-minute intervals. Existing readings take priority."
