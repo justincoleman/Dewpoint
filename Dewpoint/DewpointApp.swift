@@ -13,6 +13,10 @@ struct DewpointApp: App {
         .onChange(of: phase, initial: true) { _, phase in
           if phase != .inactive { monitor.setActive(phase == .active) }
         }
+        // Auto-Lock can be shorter than a download, and locking cancels it.
+        .onChange(of: monitor.sync.busy) { _, busy in
+          UIApplication.shared.isIdleTimerDisabled = busy
+        }
     }
   }
 }

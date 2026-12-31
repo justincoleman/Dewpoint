@@ -20,6 +20,8 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   var room: Room? { rooms.first { $0.id == selected } ?? rooms.first }
   private let file = URL.documentsDirectory.appending(path: "rooms.json")
   var storageError: String?
+  /// Set when rooms.json exists but can't be read, so saving never replaces it.
+  private var loadFailed = false
 
   var previewMode: Bool {
     #if DEBUG && targetEnvironment(simulator)
@@ -55,6 +57,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     #endif
     if FileManager.default.fileExists(atPath: file.path) {
       do { rooms = try JSONDecoder().decode([Room].self, from: Data(contentsOf: file)) } catch {
+        loadFailed = true
         storageError = "Couldn’t load saved readings."
       }
     }
@@ -147,10 +150,11 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     if force || Date().timeIntervalSince(lastSave) >= 60 {
       UserDefaults.standard.set(room.id.uuidString, forKey: "room")
       UserDefaults.standard.set(!fahrenheit, forKey: "metric")
-      if storageError == nil {
+      if !loadFailed {
         do {
           try JSONEncoder().encode(rooms).write(to: file, options: .atomic)
           lastSave = Date()
+          storageError = nil
         } catch { storageError = "Couldn’t save readings. Check available storage." }
       }
     }
