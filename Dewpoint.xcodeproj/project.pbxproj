@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		378F92999B7BCD1F084FDA45 /* ProbeKit in Frameworks */ = {isa = PBXBuildFile; productRef = A3F75079DD7116F6BA7367DC /* ProbeKit */; };
 		16429583E9CC8DBD49364B29 /* ProbeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 23A5FA62280346CECB4988D5 /* ProbeKit */; };
+		378F92999B7BCD1F084FDA45 /* ProbeKit in Frameworks */ = {isa = PBXBuildFile; productRef = A3F75079DD7116F6BA7367DC /* ProbeKit */; };
 		B09080C7553B4E41C50C8C69 /* DewpointWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3D9F2C1D38A746E4C2D3D010 /* DewpointWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -37,22 +37,17 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		35BA93688B080451C4EC633B /* Dewpoint.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dewpoint.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		3D9F2C1D38A746E4C2D3D010 /* DewpointWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DewpointWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		378C57F62F8B0FF42C20CC77 /* Dewpoint-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Dewpoint-Info.plist"; sourceTree = "<group>"; };
-		8459D951738E287C8E31FEAC /* DewpointWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "DewpointWidgets-Info.plist"; sourceTree = "<group>"; };
-		5C1E7A90B3D24F6881A2C4E7 /* DewpointWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DewpointWidgets.entitlements; sourceTree = "<group>"; };
-		3DAEA7CDAFE69CF8549345D5 /* Dewpoint.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Dewpoint.entitlements; sourceTree = "<group>"; };
-		BB5E3BD319C1C4F5B0141FC2 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		0804AE0A17EF63BC74043B4A /* THIRD_PARTY_NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = THIRD_PARTY_NOTICES.md; sourceTree = "<group>"; };
+		35BA93688B080451C4EC633B /* Dewpoint.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dewpoint.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		378C57F62F8B0FF42C20CC77 /* Dewpoint-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Dewpoint-Info.plist"; sourceTree = "<group>"; };
+		3D9F2C1D38A746E4C2D3D010 /* DewpointWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DewpointWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		3DAEA7CDAFE69CF8549345D5 /* Dewpoint.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Dewpoint.entitlements; sourceTree = "<group>"; };
+		5C1E7A90B3D24F6881A2C4E7 /* DewpointWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DewpointWidgets.entitlements; sourceTree = "<group>"; };
+		8459D951738E287C8E31FEAC /* DewpointWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "DewpointWidgets-Info.plist"; sourceTree = "<group>"; };
+		BB5E3BD319C1C4F5B0141FC2 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		C624CD3620FBDD07BB1ACCA4 /* Dewpoint */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Dewpoint;
-			sourceTree = "<group>";
-		};
 		6BD2B212582F8739F90A155C /* DewpointWidgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = DewpointWidgets;
@@ -61,6 +56,11 @@
 		7A1C5E20D4B94F3A8E6602C1 /* Shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		C624CD3620FBDD07BB1ACCA4 /* Dewpoint */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Dewpoint;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -85,6 +85,15 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0B9C2D9458C0B4FFBB6907A0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				35BA93688B080451C4EC633B /* Dewpoint.app */,
+				3D9F2C1D38A746E4C2D3D010 /* DewpointWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		0C97F7E0AC033C62D071B16A = {
 			isa = PBXGroup;
 			children = (
@@ -109,15 +118,6 @@
 			path = Config;
 			sourceTree = "<group>";
 		};
-		0B9C2D9458C0B4FFBB6907A0 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				35BA93688B080451C4EC633B /* Dewpoint.app */,
-				3D9F2C1D38A746E4C2D3D010 /* DewpointWidgets.appex */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -136,8 +136,8 @@
 				0569C5DBE082966541D495B3 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				C624CD3620FBDD07BB1ACCA4 /* Dewpoint */,
 				7A1C5E20D4B94F3A8E6602C1 /* Shared */,
+				C624CD3620FBDD07BB1ACCA4 /* Dewpoint */,
 			);
 			name = Dewpoint;
 			packageProductDependencies = (
@@ -213,14 +213,14 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		B102A26AB35A0C88C0AF3474 /* Resources */ = {
+		155F48AA805551F2D5F3DC60 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		155F48AA805551F2D5F3DC60 /* Resources */ = {
+		B102A26AB35A0C88C0AF3474 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -230,14 +230,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		97E3BBC9335FFD92F7D7F4F5 /* Sources */ = {
+		407F4223AA2AF051C41C62B6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		407F4223AA2AF051C41C62B6 /* Sources */ = {
+		97E3BBC9335FFD92F7D7F4F5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -255,6 +255,87 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		0FE4C098FDB3F9A3E9955610 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 3;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 0.2;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		189D1E504658C3321E34B3E8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Dewpoint.entitlements;
+				DEVELOPMENT_TEAM = 98M33X9Q96;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = "Config/Dewpoint-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Dewpoint;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Dewpoint reads humidity and temperature from nearby sensors over Bluetooth.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.justincoleman.Dewpoint;
+			};
+			name = Release;
+		};
+		2D877426A6211693A1CA3D54 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Dewpoint.entitlements;
+				DEVELOPMENT_TEAM = 98M33X9Q96;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = "Config/Dewpoint-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Dewpoint;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Dewpoint reads humidity and temperature from nearby sensors over Bluetooth.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.justincoleman.Dewpoint;
+			};
+			name = Debug;
+		};
 		9EAC6A5005C0DFDB3BC04746 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -294,68 +375,30 @@
 			};
 			name = Debug;
 		};
-		0FE4C098FDB3F9A3E9955610 /* Release */ = {
+		AF477C728383F1029DB7B6EB /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CODE_SIGN_STYLE = Automatic;
-				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.2;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		2D877426A6211693A1CA3D54 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/Dewpoint.entitlements;
-				ENABLE_PREVIEWS = YES;
-				INFOPLIST_FILE = "Config/Dewpoint-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Dewpoint";
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Dewpoint reads humidity and temperature from nearby sensors over Bluetooth.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				CODE_SIGN_ENTITLEMENTS = Config/DewpointWidgets.entitlements;
+				DEVELOPMENT_TEAM = 98M33X9Q96;
+				INFOPLIST_FILE = "Config/DewpointWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Dewpoint;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.justincoleman.Dewpoint;
+				PRODUCT_BUNDLE_IDENTIFIER = com.justincoleman.Dewpoint.Widgets;
+				SKIP_INSTALL = YES;
 			};
-			name = Debug;
+			name = Release;
 		};
 		B1D2CDB3B19ABB9C1C8F7AE9 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Config/DewpointWidgets.entitlements;
+				DEVELOPMENT_TEAM = 98M33X9Q96;
 				INFOPLIST_FILE = "Config/DewpointWidgets-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Dewpoint";
+				INFOPLIST_KEY_CFBundleDisplayName = Dewpoint;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -365,45 +408,6 @@
 				SKIP_INSTALL = YES;
 			};
 			name = Debug;
-		};
-		189D1E504658C3321E34B3E8 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/Dewpoint.entitlements;
-				ENABLE_PREVIEWS = YES;
-				INFOPLIST_FILE = "Config/Dewpoint-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Dewpoint";
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Dewpoint reads humidity and temperature from nearby sensors over Bluetooth.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.justincoleman.Dewpoint;
-			};
-			name = Release;
-		};
-		AF477C728383F1029DB7B6EB /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = Config/DewpointWidgets.entitlements;
-				INFOPLIST_FILE = "Config/DewpointWidgets-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "Dewpoint";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.justincoleman.Dewpoint.Widgets;
-				SKIP_INSTALL = YES;
-			};
-			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
@@ -417,20 +421,20 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B34A4F9F027FD448E2EF2494 /* Build configuration list for PBXNativeTarget "Dewpoint" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				2D877426A6211693A1CA3D54 /* Debug */,
-				189D1E504658C3321E34B3E8 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		ACC266B047DE0871E1D7FAE6 /* Build configuration list for PBXNativeTarget "DewpointWidgets" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				B1D2CDB3B19ABB9C1C8F7AE9 /* Debug */,
 				AF477C728383F1029DB7B6EB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B34A4F9F027FD448E2EF2494 /* Build configuration list for PBXNativeTarget "Dewpoint" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2D877426A6211693A1CA3D54 /* Debug */,
+				189D1E504658C3321E34B3E8 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -445,11 +449,11 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A3F75079DD7116F6BA7367DC /* ProbeKit */ = {
+		23A5FA62280346CECB4988D5 /* ProbeKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ProbeKit;
 		};
-		23A5FA62280346CECB4988D5 /* ProbeKit */ = {
+		A3F75079DD7116F6BA7367DC /* ProbeKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ProbeKit;
 		};
