@@ -6,6 +6,7 @@ struct InsightsView: View {
   let monitor: Monitor
   @ScaledMetric(relativeTo: .body) private var minimumColumn: CGFloat = 320
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.scenePhase) private var phase
 
   var body: some View {
     GeometryReader { proxy in
@@ -31,7 +32,13 @@ struct InsightsView: View {
       Theme.background(monitor.room.map { Comfort(humidity: $0.latest.humidity) } ?? .comfortable)
         .ignoresSafeArea()
     }
-    .task { await monitor.weather.refresh() }
+    .task(id: phase) {
+      // Runs again on returning to Dewpoint, and keeps an open page current.
+      while phase == .active, !Task.isCancelled {
+        await monitor.weather.refresh()
+        try? await Task.sleep(for: .seconds(300))
+      }
+    }
     .navigationTitle("Insights")
     .navigationBarTitleDisplayMode(.inline)
   }

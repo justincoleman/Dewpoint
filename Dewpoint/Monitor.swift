@@ -94,6 +94,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
       }
     }
     for room in rooms { archive.add(room.history, to: room.id) }
+    findEvents()
     selected =
       UUID(uuidString: UserDefaults.standard.string(forKey: "room") ?? "") ?? rooms.first?.id
   }
@@ -179,13 +180,15 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     save(force: true)
   }
 
-  /// What happened in the room since its alerts were last dismissed, up to a week back.
-  func events(for room: Room) -> [RoomEvent] {
-    let week = Date().addingTimeInterval(-7 * 86400)
-    let hours = (archive.rooms[room.id] ?? []).suffix(21 * 24)
-    return RoomEvent.find(
-      Array(hours), limits: room.limits ?? AlertLimits(),
-      since: max(week, room.reviewedThrough ?? .distantPast))
+  /// Alerts to show for each room, refreshed whenever readings are saved.
+  private(set) var events = [UUID: [RoomEvent]]()
+
+  private func findEvents() {
+    for room in rooms {
+      events[room.id] = RoomEvent.find(
+        archive.rooms[room.id] ?? [], limits: room.limits ?? AlertLimits(),
+        since: Date().addingTimeInterval(-7 * 86400), dismissed: room.dismissed ?? [])
+    }
   }
 
   /// Deletes a sensor and its history, and stops its broadcasts from adding it again.
@@ -238,6 +241,13 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     for room in backup.rooms { allowAgain(room.id.uuidString) }
     if selected == nil { selected = rooms.first?.id }
     save(force: true)
+    // A reinstalled app has to ask for notifications again.
+    let reminding = rooms.filter { $0.remindAfterDays != nil }
+    if !reminding.isEmpty {
+      Task {
+        if await reminders.allow() { for room in reminding { reminders.update(room, force: true) } }
+      }
+    }
   }
 
   /// Turning reminders on asks for permission to send notifications.
@@ -269,7 +279,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
       guard let self, let room = self.rooms.first(where: { $0.id == id }) else { return }
       if room.agrees(with: samples, archive: self.archive.rooms[id] ?? []) {
         self.add(samples, to: id)
-        if self.storageError == nil { self.fillAttempts[id] = nil }
+        if self.storageError == nil, !self.sync.shortened { self.fillAttempts[id] = nil }
       } else if id == self.room?.id {
         self.sync.propose(
           samples, "Downloaded readings don’t match the live ones. Review before saving.")
@@ -288,7 +298,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     guard let index = rooms.firstIndex(where: { $0.id == id }) else { return }
     var updated = rooms
     updated[index].fillGaps(samples, now: .now)
-    updated[index].filledThrough = .now
+    updated[index].markFilled(at: .now, shortened: sync.shortened)
     do {
       try JSONEncoder().encode(updated).write(to: file, options: .atomic)
       rooms = updated
@@ -324,6 +334,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
       UserDefaults.standard.set(!fahrenheit, forKey: "metric")
       if !loadFailed {
         for room in rooms { archive.add(room.history, to: room.id) }
+        findEvents()
         do {
           // Hourly history goes first, because minute readings expire from rooms.json.
           if force || Date().timeIntervalSince(lastArchive) >= 3600 {

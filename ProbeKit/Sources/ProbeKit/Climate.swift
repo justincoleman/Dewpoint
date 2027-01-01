@@ -56,8 +56,9 @@ public struct Room: Identifiable, Codable, Sendable {
   /// When batteries were replaced, oldest first.
   public private(set) var batteryChanges: [Date]?
   public var limits: AlertLimits?
-  /// Events that began before this have been seen.
-  public var reviewedThrough: Date?
+  /// Alerts the person has seen.
+  public private(set) var dismissed: [RoomEvent]?
+  private var shortFills: Int?
   public init(id: UUID, name: String, sample: Sample) {
     self.id = id
     self.name = name
@@ -81,6 +82,21 @@ public struct Room: Identifiable, Codable, Sendable {
     guard !changes.contains(where: { abs($0.timeIntervalSince(date)) < 86400 }) else { return }
     changes.append(date)
     batteryChanges = changes.sorted()
+  }
+
+  public mutating func dismiss(_ events: [RoomEvent]) {
+    dismissed = Array(((dismissed ?? []) + events).suffix(100))
+  }
+
+  /// Records a fill. When the sensor ignored the full request and only sent a day,
+  /// the rest is asked for twice more before giving up on it.
+  public mutating func markFilled(at time: Date, shortened: Bool) {
+    if shortened, (shortFills ?? 0) < 2 {
+      shortFills = (shortFills ?? 0) + 1
+    } else {
+      shortFills = nil
+      filledThrough = time
+    }
   }
 
   public mutating func removeBatteryChange(_ date: Date) {

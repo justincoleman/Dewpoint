@@ -91,7 +91,20 @@ private func hours(_ start: Date, _ values: [(Double, Int)?]) -> [HourSummary] {
   #expect(events[0].hours == 2 && events[0].extreme == 64)
   #expect(events[0].start == midnight.addingTimeInterval(3600))
   // Seen once, it doesn't come back while it continues.
-  #expect(RoomEvent.find(wobble, limits: limits, since: midnight.addingTimeInterval(7200)).isEmpty)
+  let longer = hours(
+    midnight, [(15, 55), (15, 62), (15, 58), (15, 64), (15, 57), (15, 63), (15, 70)])
+  #expect(RoomEvent.find(longer, limits: limits, since: .distantPast, dismissed: events).isEmpty)
+  // Another kind, or the same kind much later, does.
+  let later = hours(
+    midnight,
+    [(15, 55), (15, 62), (15, 58), (15, 64)] + Array(repeating: (15, 50), count: 8) + [(3, 62)])
+  #expect(
+    RoomEvent.find(later, limits: limits, since: .distantPast, dismissed: events).map(\.kind)
+      .contains(.damp))
+  // Nine damp days still count, although they began more than a week ago.
+  let week = midnight.addingTimeInterval(2 * 86400)
+  let wet = hours(midnight, Array(repeating: (15, 70), count: 9 * 24))
+  #expect(RoomEvent.find(wet, limits: limits, since: week).map(\.hours) == [216])
   var off = limits
   off.enabled = false
   #expect(RoomEvent.find(wobble, limits: off, since: .distantPast).isEmpty)
@@ -160,7 +173,7 @@ private func hours(_ start: Date, _ values: [(Double, Int)?]) -> [HourSummary] {
   let data = try JSONEncoder().encode(Backup(rooms: [room], archive: archive))
 
   // Into a phone that already has a fuller version of the same hour and its own name.
-  let backup = try Backup.read(data)
+  let backup = try Backup.read(data, now: midnight)
   var other = Room(id: room.id, name: "TP350S", sample: sample(midnight, 15, 50))
   other.alias = "Cellar"
   other.merge(backup.rooms[0], now: midnight)
@@ -182,7 +195,23 @@ private func hours(_ start: Date, _ values: [(Double, Int)?]) -> [HourSummary] {
   #expect(throws: Backup.Problem.self) { try Backup.read(Data("{}".utf8)) }
   let bad = String(decoding: data, as: UTF8.self).replacingOccurrences(
     of: "\"n\":40", with: "\"n\":0")
-  #expect(throws: Backup.Problem.self) { try Backup.read(Data(bad.utf8)) }
+  #expect(throws: Backup.Problem.self) { try Backup.read(Data(bad.utf8), now: midnight) }
+
+  // Values that would crash, or hide later readings, are refused before anything is saved.
+  func refuses(_ change: (inout [String: Any]) -> Void) throws -> Bool {
+    var root = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+    var rooms = root["rooms"] as! [[String: Any]]
+    change(&rooms[0])
+    root["rooms"] = rooms
+    let changed = try JSONSerialization.data(withJSONObject: root)
+    return (try? Backup.read(changed, now: midnight)) == nil
+  }
+  let reading: [String: Any] = ["time": 0, "celsius": 20, "humidity": 45, "battery": "Good"]
+  #expect(try !refuses { $0["latest"] = reading })
+  #expect(try refuses { $0["latest"] = reading.merging(["celsius": 1e300]) { $1 } })
+  #expect(try refuses { $0["history"] = [reading.merging(["humidity": 250]) { $1 }] })
+  #expect(try refuses { $0["latest"] = reading.merging(["time": 9e9]) { $1 } })
+  #expect(try refuses { $0["remindAfterDays"] = Int.max })
 
   try archive.remove(room.id)
   #expect(archive.rooms[room.id] == nil)

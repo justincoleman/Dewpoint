@@ -176,11 +176,11 @@ struct Dashboard: View {
       BatteryNotice(battery: battery)
     }
     if let room = monitor.room {
-      let events = monitor.events(for: room)
+      let events = monitor.events[room.id] ?? []
       if !events.isEmpty {
         EventsNotice(
           events: events, limits: room.limits ?? AlertLimits(), fahrenheit: monitor.fahrenheit
-        ) { monitor.update(room.id) { $0.reviewedThrough = .now } }
+        ) { monitor.update(room.id) { $0.dismiss(events) } }
       }
     }
     if monitor.sync.busy && !monitor.sync.automatic || !monitor.sync.preview.isEmpty {

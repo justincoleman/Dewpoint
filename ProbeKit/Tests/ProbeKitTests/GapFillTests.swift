@@ -37,6 +37,21 @@ private func room(_ minutes: [Int]) -> Room {
   #expect(away.fillRequest(at: now) == 28800)
 }
 
+@Test func shortenedFillsAreRetriedTwice() {
+  var away = room([40, 41, 42])
+  let last = now.addingTimeInterval(-5 * 86400)
+  away.filledThrough = last
+  for _ in 1...2 {
+    away.markFilled(at: now, shortened: true)
+    #expect(away.filledThrough == last && away.fillRequest(at: now) == 5 * 1440 + 60)
+  }
+  away.markFilled(at: now, shortened: true)
+  #expect(away.filledThrough == now)
+  away.filledThrough = last
+  away.markFilled(at: now, shortened: false)
+  #expect(away.filledThrough == now)
+}
+
 @Test func rejectsHistoryThatIsShifted() {
   let phone = room(Array(0..<30))
   // Warm days and cool nights, over four days.

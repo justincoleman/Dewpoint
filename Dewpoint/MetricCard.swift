@@ -104,9 +104,9 @@ struct MetricCard: View {
       header {
         Text(metric.title).font(.headline)
         if !typeSize.isAccessibilitySize { Spacer() }
-        TimelineView(.periodic(from: .now, by: 60)) { clock in range(at: clock.date) }
+        TimelineView(.everyMinute) { clock in range(at: clock.date) }
       }
-      TimelineView(.periodic(from: .now, by: 60)) { clock in
+      TimelineView(.everyMinute) { clock in
         TrendChart(
           history: period.usesArchive ? [] : room.history,
           archive: period.usesArchive ? archive : [],

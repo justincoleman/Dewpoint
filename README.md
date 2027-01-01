@@ -26,7 +26,7 @@ Alerts for damp, dry, cold and sudden changes appear on the dashboard when Dewpo
 
 Outdoor weather is off until you search for a town. It uses WeatherKit, which needs the WeatherKit capability on your own App ID, and sends the town's position rounded to a tenth of a degree. It compares dew points to say whether airing out would dry the room.
 
-Backup and export saves everything as one JSON file, or the hourly history as CSV. Restoring a backup adds what is missing. Removing a sensor deletes its history and ignores its broadcasts until you allow it again.
+Backup and export saves everything as one JSON file, or the hourly history as CSV. Restoring a backup adds what is missing. iOS gives a sensor a different identifier on each phone, so a backup restored on another phone keeps its history but may list the same sensor again as a new room. Removing a sensor deletes its history and ignores its broadcasts until you allow it again.
 
 ## Battery reminders
 

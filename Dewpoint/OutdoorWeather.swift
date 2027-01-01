@@ -47,6 +47,7 @@ final class OutdoorWeather {
   func refresh() async {
     guard let place, !loading, Date().timeIntervalSince(updated) > 1800 else { return }
     loading = true
+    dropOldWeather()
     defer { loading = false }
     do {
       let service = WeatherService.shared
@@ -73,9 +74,13 @@ final class OutdoorWeather {
     } catch {
       guard place == self.place else { return }
       failed = true
-      // Old weather would give wrong advice.
-      if let time = air?.time, Date().timeIntervalSince(time) > 7200 { air = nil }
+      dropOldWeather()
     }
+  }
+
+  /// Old weather would give wrong advice.
+  private func dropOldWeather() {
+    if let time = air?.time, Date().timeIntervalSince(time) > 7200 { air = nil }
   }
 }
 

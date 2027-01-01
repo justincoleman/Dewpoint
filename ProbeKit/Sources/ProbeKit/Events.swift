@@ -10,8 +10,8 @@ public struct AlertLimits: Codable, Equatable, Sendable {
 }
 
 /// Something worth telling the person about, found in the hourly history.
-public struct RoomEvent: Equatable, Identifiable, Sendable {
-  public enum Kind: String, Sendable { case damp, dry, cold, jump, drop }
+public struct RoomEvent: Codable, Equatable, Identifiable, Sendable {
+  public enum Kind: String, Codable, Sendable { case damp, dry, cold, jump, drop }
   public let kind: Kind
   public let start: Date
   /// The end of the last hour it was seen in.
@@ -22,14 +22,25 @@ public struct RoomEvent: Equatable, Identifiable, Sendable {
   public fileprivate(set) var extreme: Double
   public var id: String { kind.rawValue + String(start.timeIntervalSince1970) }
 
-  /// Finds events that began after `since`, oldest first. Works from hourly
+  /// A room hovering around its limit is one event, not one every other hour.
+  private static let join: TimeInterval = 6 * 3600
+
+  /// Whether this is the same event as one seen earlier, perhaps grown since.
+  func continues(_ seen: RoomEvent) -> Bool {
+    let reach = kind == .jump || kind == .drop ? -1 : Self.join
+    return kind == seen.kind && start.timeIntervalSince(seen.end) <= reach
+      && seen.start.timeIntervalSince(end) <= reach
+  }
+
+  /// Finds events still going on after `since` that weren't dismissed, oldest first. Works from hourly
   /// averages with at least ten readings, so a brief spike isn't an event.
-  public static func find(_ hours: [HourSummary], limits: AlertLimits, since: Date) -> [RoomEvent] {
+  public static func find(
+    _ hours: [HourSummary], limits: AlertLimits, since: Date,
+    dismissed: [RoomEvent] = []
+  ) -> [RoomEvent] {
     guard limits.enabled else { return [] }
     let hours = hours.filter { $0.count >= 10 }
     var events = [RoomEvent]()
-    // A room hovering around its limit is one event, not one every other hour.
-    let join: TimeInterval = 6 * 3600
     func extend(_ kind: Kind, _ hour: HourSummary, _ value: Double) {
       let end = hour.time.addingTimeInterval(3600)
       if let i = events.lastIndex(where: { $0.kind == kind }),
@@ -65,6 +76,8 @@ public struct RoomEvent: Equatable, Identifiable, Sendable {
       }
       previous = hour
     }
-    return events.filter { $0.start >= since }.sorted { $0.start < $1.start }
+    return events.filter { event in
+      event.end >= since && !dismissed.contains { event.continues($0) }
+    }.sorted { $0.start < $1.start }
   }
 }

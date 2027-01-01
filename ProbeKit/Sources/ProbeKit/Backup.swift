@@ -21,9 +21,15 @@ public struct Backup: Codable, Sendable {
     public var errorDescription: String? { "This isn’t a Dewpoint backup this version can read." }
   }
 
-  public static func read(_ data: Data) throws -> Backup {
+  /// Checks every value first. A bad one that reached the saved files would be
+  /// read again at every launch.
+  public static func read(_ data: Data, now: Date = .now) throws -> Backup {
+    let latest = now.addingTimeInterval(86400)
     guard let backup = try? JSONDecoder().decode(Backup.self, from: data), backup.version == 1,
-      backup.history.allSatisfy({ $0.hours.allSatisfy(\.isPlausible) })
+      backup.history.allSatisfy({
+        $0.hours.allSatisfy { $0.isPlausible && $0.hour >= 0 && $0.time <= latest }
+      }),
+      backup.rooms.allSatisfy({ $0.isPlausible(before: latest) })
     else { throw Problem.unsupported }
     return backup
   }
@@ -60,7 +66,34 @@ extension Room {
   public mutating func merge(_ other: Room, now: Date) {
     guard other.id == id else { return }
     if alias.isEmpty { alias = other.alias }
+    limits = limits ?? other.limits
+    remindAfterDays = remindAfterDays ?? other.remindAfterDays
+    autoFill = autoFill ?? other.autoFill
     fillGaps(other.history, now: now)
     for date in other.batteryChanges ?? [] { logBatteryChange(date) }
+  }
+}
+
+extension Sample {
+  fileprivate func isPlausible(before latest: Date) -> Bool {
+    (-50...100).contains(celsius) && (0...100).contains(humidity)
+      && time.timeIntervalSince1970 >= 0 && time <= latest
+  }
+}
+
+extension Room {
+  fileprivate func isPlausible(before latest: Date) -> Bool {
+    let dates = (batteryChanges ?? []) + [filledThrough, battery?.since].compactMap { $0 }
+    return self.latest.isPlausible(before: latest)
+      && history.allSatisfy { $0.isPlausible(before: latest) }
+      && dates.allSatisfy { $0.timeIntervalSince1970 >= 0 && $0 <= latest }
+      && (remindAfterDays.map { (1...365).contains($0) } ?? true)
+      && (limits?.isPlausible ?? true)
+  }
+}
+
+extension AlertLimits {
+  fileprivate var isPlausible: Bool {
+    (0...100).contains(dampAbove) && (0...100).contains(dryBelow) && (-50...100).contains(coldBelow)
   }
 }

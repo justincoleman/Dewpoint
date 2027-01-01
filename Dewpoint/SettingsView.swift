@@ -3,7 +3,6 @@ import SwiftUI
 
 struct SettingsView: View {
   @Bindable var monitor: Monitor
-  @State private var name = ""
   @State private var confirmingRemoval = false
   @Environment(\.dismiss) private var dismiss
 
@@ -12,11 +11,7 @@ struct SettingsView: View {
       Form {
         if let room = monitor.room {
           Section("Room") {
-            TextField("Room name", text: $name, prompt: Text(room.name))
-              .submitLabel(.done)
-              .onAppear { name = room.alias }
-              .onSubmit { monitor.rename(room.id, to: name) }
-              .onDisappear { monitor.rename(room.id, to: name) }
+            RoomNameField(monitor: monitor, room: room).id(room.id)
             LabeledContent("Sensor", value: room.name + " · " + room.id.uuidString.prefix(4))
           }
         }
@@ -146,6 +141,27 @@ struct SettingsView: View {
         }
       }
     }
+  }
+}
+
+/// Keeps its own room, so that closing Settings after removing a sensor can't give
+/// the next room its name.
+private struct RoomNameField: View {
+  let monitor: Monitor
+  let room: Room
+  @State private var name: String
+
+  init(monitor: Monitor, room: Room) {
+    self.monitor = monitor
+    self.room = room
+    _name = State(initialValue: room.alias)
+  }
+
+  var body: some View {
+    TextField("Room name", text: $name, prompt: Text(room.name))
+      .submitLabel(.done)
+      .onSubmit { monitor.rename(room.id, to: name) }
+      .onDisappear { monitor.rename(room.id, to: name) }
   }
 }
 

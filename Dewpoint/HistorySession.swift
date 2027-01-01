@@ -23,6 +23,8 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate,
   /// Receives the readings of a download nobody asked for by hand, instead of a preview.
   @ObservationIgnored private var completion: (([Sample]) -> Void)?
   private(set) var automatic = false
+  /// The sensor ignored the full request, so this is only the last day.
+  private(set) var shortened = false
   private(set) var target: UUID?
   private(set) var busy = false
   private(set) var message = ""
@@ -37,6 +39,7 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate,
     self.completion = completion
     self.minutes = mode == .classic ? 1440 : minutes
     automatic = completion != nil
+    shortened = false
     target = room.id
     self.mode = mode
     preview = []
@@ -57,6 +60,7 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate,
         // This sensor may not accept long requests, so try a single day.
         self.trace += "\nNo answer to \(self.minutes) minutes. Trying 1440."
         self.minutes = 1440
+        self.shortened = true
         self.request(from: device)
         return
       }
