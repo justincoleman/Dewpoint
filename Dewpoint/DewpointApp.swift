@@ -56,6 +56,15 @@ struct Dashboard: View {
         if monitor.rooms.count > 1 {
           ToolbarItem(placement: .topBarTrailing) { roomPicker }
         }
+        if monitor.room != nil {
+          ToolbarItem(placement: .topBarTrailing) {
+            NavigationLink {
+              InsightsView(monitor: monitor)
+            } label: {
+              Label("Insights", systemImage: "chart.bar.xaxis")
+            }
+          }
+        }
         ToolbarItem(placement: .topBarTrailing) {
           Button("Settings", systemImage: "gearshape") { showingSettings = true }
         }
@@ -84,7 +93,7 @@ struct Dashboard: View {
 
   /// One scrolling column: the room now, then its history.
   private func stack(_ room: Room) -> some View {
-    column {
+    ScrollColumn {
       now(room, dial: 320)
       history(room)
     }
@@ -93,23 +102,26 @@ struct Dashboard: View {
   /// The room now beside its history, parting at the hinge when partly folded.
   private func columns(_ room: Room) -> some View {
     SplitColumns {
-      column(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 6)) {
+      ScrollColumn(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 6)) {
         Spacer(minLength: 0)
         now(room, dial: 380)
         Spacer(minLength: 0)
       }
     } trailing: {
-      column(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 16)) { history(room) }
+      ScrollColumn(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 16)) { history(room) }
     }
   }
 
   @ViewBuilder private func now(_ room: Room, dial: CGFloat) -> some View {
+    let change = room.change()
+    let scale = monitor.fahrenheit ? 1.8 : 1
     notice
     // Checked every few seconds, so a lost signal shows even though nothing arrives.
     TimelineView(.periodic(from: .now, by: 5)) { clock in
       let isLive = clock.date.timeIntervalSince(room.latest.time) <= 90
       VStack(spacing: 2) {
-        HumidityDial(sample: room.latest, isLive: isLive).frame(maxWidth: dial)
+        HumidityDial(sample: room.latest, isLive: isLive, change: change?.humidity)
+          .frame(maxWidth: dial)
         SignalRow(
           sample: room.latest, isLive: isLive,
           isFilling: monitor.sync.automatic && monitor.sync.target == room.id)
@@ -122,10 +134,12 @@ struct Dashboard: View {
     tiles {
       Tile(
         title: "Temperature", symbol: "thermometer.medium", color: Theme.temperature,
-        value: room.latest.temperature(monitor.fahrenheit))
+        value: room.latest.temperature(monitor.fahrenheit),
+        change: change.map { $0.celsius * scale })
       Tile(
         title: "Dew point", symbol: "drop.fill", color: Theme.humidity,
-        value: room.latest.dewPoint.map { Sample.format($0, monitor.fahrenheit) } ?? "—")
+        value: room.latest.dewPoint.map { Sample.format($0, monitor.fahrenheit) } ?? "—",
+        change: change?.dewPoint.map { $0 * scale })
     }
   }
 
@@ -133,22 +147,6 @@ struct Dashboard: View {
     periodPicker
     card(room, .humidity)
     card(room, .temperature)
-  }
-
-  /// Fills the height it is given, and scrolls when larger text needs more.
-  private func column(
-    _ insets: EdgeInsets = EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16),
-    @ViewBuilder _ content: @escaping () -> some View
-  ) -> some View {
-    GeometryReader { proxy in
-      ScrollView {
-        VStack(spacing: 12) { content() }
-          .padding(insets)
-          .padding(.bottom)
-          .frame(minHeight: proxy.size.height)
-      }
-      .scrollBounceBehavior(.basedOnSize)
-    }
   }
 
   private func card(_ room: Room, _ metric: Metric) -> some View {
@@ -177,6 +175,14 @@ struct Dashboard: View {
     if let battery = monitor.room?.weakBattery {
       BatteryNotice(battery: battery)
     }
+    if let room = monitor.room {
+      let events = monitor.events(for: room)
+      if !events.isEmpty {
+        EventsNotice(
+          events: events, limits: room.limits ?? AlertLimits(), fahrenheit: monitor.fahrenheit
+        ) { monitor.update(room.id) { $0.reviewedThrough = .now } }
+      }
+    }
     if monitor.sync.busy && !monitor.sync.automatic || !monitor.sync.preview.isEmpty {
       Button {
         showingSettings = true
@@ -185,6 +191,32 @@ struct Dashboard: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .cardStyle()
       }
+    }
+  }
+}
+
+/// Fills the height it is given, and scrolls when larger text needs more.
+struct ScrollColumn<Content: View>: View {
+  let insets: EdgeInsets
+  let content: Content
+
+  init(
+    _ insets: EdgeInsets = EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16),
+    @ViewBuilder content: () -> Content
+  ) {
+    self.insets = insets
+    self.content = content()
+  }
+
+  var body: some View {
+    GeometryReader { proxy in
+      ScrollView {
+        VStack(spacing: 12) { content }
+          .padding(insets)
+          .padding(.bottom)
+          .frame(minHeight: proxy.size.height)
+      }
+      .scrollBounceBehavior(.basedOnSize)
     }
   }
 }

@@ -18,6 +18,16 @@ Core Bluetooth passes the full manufacturer record. Bytes 1–2 are signed littl
 
 Dewpoint records nearby supported sensors while open, saving roughly one sample per minute per peripheral. Minute readings are kept for 24 hours. Each hour's low, high and average is kept permanently, in one small file per room, for the 7-day, 30-day and 1-year charts. Lines break where readings are missing. The dial labels a room dry below 30%, comfortable from 30% and damp from 60%, in line with the EPA's advice to stay below 60%. A saved room remains on the phone when out of range. Widgets display a timestamped snapshot of the selected room. iOS controls refresh timing. There is no background logging, alarm, remote access or Live Activity in this build.
 
+## Insights, alerts and backups
+
+Insights turns the hourly history into a damp summary, a mold guide, a comparison with last week and a typical day. Each says so when there is too little history. The mold guide reports the longest stretch above 60% and applies the EPA's 24 to 48 hour advice for drying damp materials to it. It is a guide, not a measurement.
+
+Alerts for damp, dry, cold and sudden changes appear on the dashboard when Dewpoint opens, including for hours filled in from the sensor. They are not sent as notifications.
+
+Outdoor weather is off until you search for a town. It uses WeatherKit, which needs the WeatherKit capability on your own App ID, and sends the town's position rounded to a tenth of a degree. It compares dew points to say whether airing out would dry the room.
+
+Backup and export saves everything as one JSON file, or the hourly history as CSV. Restoring a backup adds what is missing. Removing a sensor deletes its history and ignores its broadcasts until you allow it again.
+
 ## Battery reminders
 
 Sensors broadcast three battery levels: good, medium (about half) and low. Dewpoint warns from medium, once five readings in a row agree, in the app and on the widget. It has not yet been seen on a TP350S whose battery was actually low. Reminders are set per sensor in Settings. iOS delivers them while Dewpoint is closed, but Dewpoint only hears the sensor while it is open nearby. So a reminder also arrives when a sensor has not been heard for one, three or seven days, whether its battery died or Dewpoint just was not opened.

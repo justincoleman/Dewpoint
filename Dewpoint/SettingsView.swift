@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
   @Bindable var monitor: Monitor
   @State private var name = ""
+  @State private var confirmingRemoval = false
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -14,8 +15,8 @@ struct SettingsView: View {
             TextField("Room name", text: $name, prompt: Text(room.name))
               .submitLabel(.done)
               .onAppear { name = room.alias }
-              .onSubmit { monitor.rename(name) }
-              .onDisappear { monitor.rename(name) }
+              .onSubmit { monitor.rename(room.id, to: name) }
+              .onDisappear { monitor.rename(room.id, to: name) }
             LabeledContent("Sensor", value: room.name + " · " + room.id.uuidString.prefix(4))
           }
         }
@@ -60,6 +61,21 @@ struct SettingsView: View {
         Section {
           if let room = monitor.room {
             NavigationLink {
+              AlertsPage(monitor: monitor, room: room)
+            } label: {
+              Label("Alerts", systemImage: "bell")
+            }
+            NavigationLink {
+              BatteryPage(monitor: monitor, room: room)
+            } label: {
+              Label("Battery", systemImage: "battery.75percent")
+            }
+            NavigationLink {
+              SignalPage(monitor: monitor, room: room)
+            } label: {
+              Label("Signal strength", systemImage: "cellularbars")
+            }
+            NavigationLink {
               List { HistoryControls(monitor: monitor, room: room) }
                 .navigationTitle("Sensor history")
                 .navigationBarTitleDisplayMode(.inline)
@@ -73,10 +89,56 @@ struct SettingsView: View {
             Label("Bluetooth diagnostics", systemImage: "antenna.radiowaves.left.and.right")
           }
         } footer: {
-          Text("Dewpoint records while it’s open. Some sensors can fill in what they recorded meanwhile, under Sensor history. Widgets show the last saved reading.")
+          Text(
+            "Dewpoint records while it’s open. Some sensors can fill in what they recorded meanwhile, under Sensor history. Widgets show the last saved reading."
+          )
+        }
+        Section {
+          NavigationLink {
+            OutdoorPage(weather: monitor.weather)
+          } label: {
+            Label("Outdoor weather", systemImage: "cloud.sun")
+          }
+          NavigationLink {
+            DataPage(monitor: monitor)
+          } label: {
+            Label("Backup and export", systemImage: "externaldrive")
+          }
+        }
+        if monitor.room != nil {
+          Section {
+            Button("Remove this sensor", role: .destructive) { confirmingRemoval = true }
+              .disabled(monitor.previewMode)
+          }
+        }
+        if !monitor.removed.isEmpty {
+          Section {
+            ForEach(monitor.removed.sorted { $0.value < $1.value }, id: \.key) { id, name in
+              LabeledContent(name + " · " + id.prefix(4)) {
+                Button("Allow") { monitor.allowAgain(id) }
+              }
+            }
+          } header: {
+            Text("Removed sensors")
+          } footer: {
+            Text("Dewpoint ignores these. Allow one to see it again when it’s nearby.")
+          }
         }
       }
       .navigationTitle("Settings")
+      .confirmationDialog(
+        "Remove \(monitor.room?.title ?? "") and delete its history?",
+        isPresented: $confirmingRemoval, titleVisibility: .visible
+      ) {
+        Button("Remove and delete history", role: .destructive) {
+          if let room = monitor.room {
+            monitor.remove(room.id)
+            dismiss()
+          }
+        }
+      } message: {
+        Text("This can’t be undone. Save a backup first if you may want the readings.")
+      }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

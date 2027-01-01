@@ -59,11 +59,19 @@ final class Reminders {
     await refresh(room)
   }
 
+  func cancel(_ room: Room) {
+    UNUserNotificationCenter.current().removePendingNotificationRequests(
+      withIdentifiers: room.reminderIDs)
+    next[room.id] = nil
+    updated[room.id] = nil
+  }
+
   func refresh(_ room: Room) async {
     let center = UNUserNotificationCenter.current()
     denied = await center.notificationSettings().authorizationStatus == .denied
     let pending = await center.pendingNotificationRequests()
-    next[room.id] = pending.filter { $0.identifier == room.reminderIDs[1] }
+    next[room.id] =
+      pending.filter { $0.identifier == room.reminderIDs[1] }
       .compactMap { ($0.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() }.first
   }
 }

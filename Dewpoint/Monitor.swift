@@ -8,11 +8,17 @@ import WidgetKit
 final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   let sync = HistorySession()
   let reminders = Reminders()
+  let weather = OutdoorWeather()
   private var central: CBCentralManager?
   private var active = false
   private var lastSave = Date.distantPast
   private var lastWidget = Date.distantPast
   private var lastPacket: [UUID: Date] = [:]
+  /// Recent signal strength, which is never saved.
+  private(set) var signals = [UUID: (strength: Double, time: Date)]()
+  /// Names of sensors the person removed, so their broadcasts don't add them again.
+  private(set) var removed =
+    UserDefaults.standard.dictionary(forKey: "removed") as? [String: String] ?? [:]
   /// Automatic fills that haven't succeeded, so a failure isn't repeated every few seconds.
   private var fillAttempts: [UUID: Date] = [:]
   var status = "Starting Bluetooth…"
@@ -137,7 +143,12 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
       let data = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
     else { return }
     let id = peripheral.identifier
+    guard removed[id.uuidString] == nil else { return }
     let now = Date()
+    if RSSI.intValue < 0 {  // 127 means the strength is unknown.
+      let before = signals[id].flatMap { now.timeIntervalSince($0.time) < 15 ? $0.strength : nil }
+      signals[id] = (before.map { $0 * 0.7 + RSSI.doubleValue * 0.3 } ?? RSSI.doubleValue, now)
+    }
     if let previous = lastPacket[id], now.timeIntervalSince(previous) < 2 { return }
     lastPacket[id] = now
     let value = Sample.decode(name: name, bytes: Array(data), at: now)
@@ -159,6 +170,74 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     }
     save()
     fillIfNeeded(id)
+  }
+
+  /// Changes a room's own settings and saves them.
+  func update(_ id: UUID, _ change: (inout Room) -> Void) {
+    guard let index = rooms.firstIndex(where: { $0.id == id }) else { return }
+    change(&rooms[index])
+    save(force: true)
+  }
+
+  /// What happened in the room since its alerts were last dismissed, up to a week back.
+  func events(for room: Room) -> [RoomEvent] {
+    let week = Date().addingTimeInterval(-7 * 86400)
+    let hours = (archive.rooms[room.id] ?? []).suffix(21 * 24)
+    return RoomEvent.find(
+      Array(hours), limits: room.limits ?? AlertLimits(),
+      since: max(week, room.reviewedThrough ?? .distantPast))
+  }
+
+  /// Deletes a sensor and its history, and stops its broadcasts from adding it again.
+  func remove(_ id: UUID) {
+    guard !previewMode, !loadFailed, let index = rooms.firstIndex(where: { $0.id == id }) else {
+      return
+    }
+    if sync.target == id { sync.clear() }
+    var remaining = rooms
+    let room = remaining.remove(at: index)
+    do {
+      // save() skips an empty list, so the file is written here.
+      try JSONEncoder().encode(remaining).write(to: file, options: .atomic)
+      rooms = remaining
+      removed[id.uuidString] = room.title
+      UserDefaults.standard.set(removed, forKey: "removed")
+      reminders.cancel(room)
+      signals[id] = nil
+      if selected == id { selected = rooms.first?.id }
+      if rooms.isEmpty {
+        UserDefaults(suiteName: Snapshot.group)?.removeObject(forKey: "snapshot")
+        WidgetCenter.shared.reloadAllTimelines()
+      }
+      try archive.remove(id)
+      save(force: true)
+    } catch { storageError = "Couldn’t remove the sensor completely. Try again." }
+  }
+
+  func allowAgain(_ id: String) {
+    removed[id] = nil
+    UserDefaults.standard.set(removed, forKey: "removed")
+  }
+
+  func restore(_ backup: Backup) throws {
+    guard !loadFailed, archive.unreadable.isEmpty else { throw CocoaError(.fileWriteUnknown) }
+    var merged = rooms
+    for room in backup.rooms {
+      if let index = merged.firstIndex(where: { $0.id == room.id }) {
+        merged[index].merge(room, now: .now)
+      } else {
+        merged.append(room)
+      }
+    }
+    for history in backup.history where merged.contains(where: { $0.id == history.id }) {
+      archive.merge(history.hours, to: history.id)
+    }
+    try archive.save()
+    try JSONEncoder().encode(merged).write(to: file, options: .atomic)
+    rooms = merged
+    for room in backup.rooms { allowAgain(room.id.uuidString) }
+    if selected == nil { selected = rooms.first?.id }
+    save(force: true)
   }
 
   /// Turning reminders on asks for permission to send notifications.
@@ -228,8 +307,8 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     save(force: true)
   }
 
-  func rename(_ alias: String) {
-    guard let index = rooms.firstIndex(where: { $0.id == room?.id }) else { return }
+  func rename(_ id: UUID, to alias: String) {
+    guard let index = rooms.firstIndex(where: { $0.id == id }) else { return }
     let alias = alias.trimmingCharacters(in: .whitespacesAndNewlines)
     guard alias != rooms[index].alias else { return }
     rooms[index].alias = alias

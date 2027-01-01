@@ -4,8 +4,8 @@ import Observation
 import ProbeKit
 
 @MainActor @Observable
-final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, @preconcurrency
-  CBPeripheralDelegate
+final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate,
+  @preconcurrency CBPeripheralDelegate
 {
   private let rx = CBUUID(string: "00010203-0405-0607-0809-0A0B0C0D2B10")
   private let tx = CBUUID(string: "00010203-0405-0607-0809-0A0B0C0D2B11")
@@ -66,8 +66,8 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
         self.automatic
           ? "Couldn’t fill gaps this time. Dewpoint tries again when you next open it."
           : ignored
-          ? "No history came back, so nothing was saved. Try \(other.rawValue)."
-          : "Timed out. No data saved. Move closer, close other sensor apps and retry.")
+            ? "No history came back, so nothing was saved. Try \(other.rawValue)."
+            : "Timed out. No data saved. Move closer, close other sensor apps and retry.")
     }
   }
 
