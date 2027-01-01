@@ -163,6 +163,13 @@ struct TrendChart: View, Equatable {
   let fahrenheit: Bool
   let period: Period
   let end: Date
+  /// Where a finger is resting on the chart.
+  @State var touched: Date?
+
+  static func == (a: Self, b: Self) -> Bool {
+    a.history == b.history && a.archive == b.archive && a.metric == b.metric
+      && a.fahrenheit == b.fahrenheit && a.period == b.period && a.end == b.end
+  }
 
   var body: some View {
     let start = period.start(endingAt: end)
@@ -181,6 +188,7 @@ struct TrendChart: View, Equatable {
       }
     }
     .foregroundStyle(metric.color)
+    .chartXSelection(value: $touched)
     .chartLegend(.hidden)
     .chartXAxis {
       AxisMarks(values: axisDates(from: start)) {
@@ -191,7 +199,8 @@ struct TrendChart: View, Equatable {
     .chartYAxis {
       AxisMarks(values: .automatic(desiredCount: 3)) {
         AxisGridLine().foregroundStyle(.quaternary)
-        AxisValueLabel(format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0)))
+        AxisValueLabel(
+          format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0)))
       }
     }
   }
@@ -205,27 +214,40 @@ struct TrendChart: View, Equatable {
         run[run.count - 1].time.timeIntervalSince(run[0].time) >= end.timeIntervalSince(start) / 4
       }.keys)
     let scale = domain(low: values.min(), high: values.max())
-    return Chart(points) { point in
-      let y = metric.value(point, fahrenheit)
-      if segments[point.segment]?.count == 1 {
-        PointMark(x: .value("Time", point.time), y: .value(metric.title, y))
-          .symbolSize(24)
-      } else {
-        if shaded.contains(point.segment) {
-          AreaMark(
-            x: .value("Time", point.time), yStart: .value("Base", scale.lowerBound),
-            yEnd: .value(metric.title, y), series: .value("Segment", point.segment)
+    let reach = end.timeIntervalSince(start) / 24
+    return Chart {
+      ForEach(points) { point in
+        let y = metric.value(point, fahrenheit)
+        if segments[point.segment]?.count == 1 {
+          PointMark(x: .value("Time", point.time), y: .value(metric.title, y))
+            .symbolSize(24)
+        } else {
+          if shaded.contains(point.segment) {
+            AreaMark(
+              x: .value("Time", point.time), yStart: .value("Base", scale.lowerBound),
+              yEnd: .value(metric.title, y), series: .value("Segment", point.segment)
+            )
+            .foregroundStyle(
+              LinearGradient(
+                colors: [metric.color.opacity(0.28), metric.color.opacity(0)],
+                startPoint: .top, endPoint: .bottom))
+          }
+          LineMark(
+            x: .value("Time", point.time), y: .value(metric.title, y),
+            series: .value("Segment", point.segment)
           )
-          .foregroundStyle(
-            LinearGradient(
-              colors: [metric.color.opacity(0.28), metric.color.opacity(0)],
-              startPoint: .top, endPoint: .bottom))
+          .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
         }
-        LineMark(
-          x: .value("Time", point.time), y: .value(metric.title, y),
-          series: .value("Segment", point.segment)
-        )
-        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+      }
+      if let touched, let point = Trend.nearest(points, to: touched, within: reach) {
+        PointMark(
+          x: .value("Time", point.time), y: .value(metric.title, metric.value(point, fahrenheit)))
+        marker(
+          at: point.time,
+          time: point.time.formatted(
+            period.usesArchive
+              ? .dateTime.weekday(.abbreviated).hour() : .dateTime.hour().minute()),
+          value: metric.text(metric.value(point, fahrenheit)) + metric.unit(fahrenheit))
       }
     }
     // The newest reading can be up to a minute later than this clock tick, and
@@ -242,22 +264,53 @@ struct TrendChart: View, Equatable {
     // Keeps a day with a single value visible.
     let minimum = (domain.upperBound - domain.lowerBound) * 0.015
     let finish = Calendar.current.dateInterval(of: unit, for: end)?.end ?? end
-    return Chart(ranges) { point in
-      let range = metric.range(point, fahrenheit)
-      BarMark(
-        x: .value("Date", point.start, unit: unit),
-        yStart: .value("Low", range.low - minimum),
-        yEnd: .value("High", range.high + minimum),
-        width: .ratio(0.65)
-      )
-      .clipShape(.capsule)
-      .accessibilityLabel(point.start.formatted(date: .abbreviated, time: .omitted))
-      .accessibilityValue(
-        "\(metric.text(range.low)) to \(metric.text(range.high))\(metric.unit(fahrenheit))")
+    return Chart {
+      ForEach(ranges) { point in
+        let range = metric.range(point, fahrenheit)
+        BarMark(
+          x: .value("Date", point.start, unit: unit),
+          yStart: .value("Low", range.low - minimum),
+          yEnd: .value("High", range.high + minimum),
+          width: .ratio(0.65)
+        )
+        .clipShape(.capsule)
+        .accessibilityLabel(point.start.formatted(date: .abbreviated, time: .omitted))
+        .accessibilityValue(
+          "\(metric.text(range.low)) to \(metric.text(range.high))\(metric.unit(fahrenheit))")
+      }
+      if let touched, let point = ranges.last(where: { $0.start <= touched }),
+        let span = Calendar.current.dateInterval(of: unit, for: point.start), touched < span.end
+      {
+        let range = metric.range(point, fahrenheit)
+        marker(
+          at: span.start.addingTimeInterval(span.duration / 2),
+          time: (unit == .day ? "" : "Week of ")
+            + point.start.formatted(.dateTime.month(.abbreviated).day()),
+          value: "\(metric.text(range.low)) to \(metric.text(range.high))\(metric.unit(fahrenheit))"
+        )
+      }
     }
     .chartXScale(domain: start...finish)
     .chartYScale(domain: domain)
     .overlay { if ranges.count < 2 { emptyNote } }
+  }
+
+  /// A line under the finger, with the exact value.
+  private func marker(at date: Date, time: String, value: String) -> some ChartContent {
+    RuleMark(x: .value("Time", date))
+      .lineStyle(StrokeStyle(lineWidth: 1.5))
+      .foregroundStyle(Color.primary.opacity(0.7))
+      .annotation(
+        position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
+      ) {
+        VStack(spacing: 0) {
+          Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+          Text(time).font(.caption2).foregroundStyle(Color.secondary)
+        }
+        .monospacedDigit()
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(.regularMaterial, in: .rect(cornerRadius: 8))
+      }
   }
 
   private var emptyNote: some View {
@@ -372,11 +425,22 @@ struct SignalRow: View {
   }
 }
 
+private struct TightLabel: LabelStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    HStack(spacing: 2) {
+      configuration.icon
+      configuration.title
+    }
+  }
+}
+
 struct Tile: View {
   let title: String
   let symbol: String
   let color: Color
   let value: String
+  /// Degrees since three hours ago, in the unit shown.
+  var change: Double?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
@@ -386,10 +450,25 @@ struct Tile: View {
         Image(systemName: symbol).foregroundStyle(color)
       }
       .font(.subheadline.weight(.medium))
-      Text(value)
-        .font(.system(.title, design: .rounded, weight: .semibold))
-        .monospacedDigit()
-        .contentTransition(.numericText())
+      HStack(alignment: .firstTextBaseline) {
+        Text(value)
+          .font(.system(.title, design: .rounded, weight: .semibold))
+          .contentTransition(.numericText())
+        if let change, abs(change) >= 0.5 {
+          Spacer(minLength: 4)
+          Label(
+            change.magnitude.formatted(.number.precision(.fractionLength(1))) + "°",
+            systemImage: change > 0 ? "arrow.up.right" : "arrow.down.right"
+          )
+          .labelStyle(TightLabel())
+          .font(.footnote.weight(.medium))
+          .foregroundStyle(.secondary)
+          .accessibilityLabel(
+            "\(change > 0 ? "Up" : "Down") \(change.magnitude.formatted(.number.precision(.fractionLength(1)))) degrees in 3 hours"
+          )
+        }
+      }
+      .monospacedDigit()
     }
     .lineLimit(1)
     .minimumScaleFactor(0.7)

@@ -33,7 +33,8 @@ public enum Airing: Equatable, Sendable {
   }
 
   /// The driest coming hour, if airing then would help and clearly beats now.
-  public static func bestTime(room: Sample, now: OutdoorAir, forecast: [OutdoorAir]) -> OutdoorAir? {
+  public static func bestTime(room: Sample, now: OutdoorAir, forecast: [OutdoorAir]) -> OutdoorAir?
+  {
     guard
       let best = forecast.filter({ $0.time > now.time }).min(by: { $0.dewPoint < $1.dewPoint }),
       best.dewPoint <= now.dewPoint - 2, Airing(room: room, outdoor: best) == .drier

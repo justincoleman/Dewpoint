@@ -32,7 +32,9 @@ public struct DampSummary: Equatable, Sendable {
     let hours = hours.filter { $0.time >= start }
     guard hours.count >= 12 else { return nil }
     recorded = hours.count
-    var damp = 0, run = 0, longest = 0
+    var damp = 0
+    var run = 0
+    var longest = 0
     var previous: Int?
     var parts = [DayPart: Int]()
     for hour in hours {

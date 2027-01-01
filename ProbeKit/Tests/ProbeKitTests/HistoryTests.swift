@@ -102,8 +102,9 @@ private let framed: [UInt8] = [204, 204, 1, 7, 0, 0, 0, 200, 0, 55, 206, 255, 80
 
 @Test func protocolForName() {
   let names = ["TP350S", "TP357S (1A2B)", "tp350s", "TP357 (1A2S)", "TP350", ""]
-  #expect(names.map(HistoryMode.init(sensorName:))
-    == [.seriesS, .seriesS, .seriesS, .classic, .classic, .classic])
+  #expect(
+    names.map(HistoryMode.init(sensorName:))
+      == [.seriesS, .seriesS, .seriesS, .classic, .classic, .classic])
 }
 
 @Test func invalidPage() throws {

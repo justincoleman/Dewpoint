@@ -33,29 +33,39 @@ struct Card: View {
   @Environment(\.widgetFamily) var family
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 3) {
-      if let s = entry.snapshot {
-        HStack(spacing: 4) {
-          Text(s.title).lineLimit(1)
-          if let level = s.weakBattery {
-            Image(systemName: level == "Low" ? "battery.0percent" : "battery.25percent")
-              .foregroundStyle(.orange)
-              .accessibilityLabel("Battery \(level.lowercased())")
-          }
+    Group {
+      if let snapshot = entry.snapshot {
+        switch family {
+        case .systemMedium, .systemLarge:
+          ChartWidgetCard(snapshot: snapshot, large: family == .systemLarge)
+        default: small(snapshot)
         }
-        .font(.caption.bold())
-        HStack {
-          ReadingLabel(sample: s.reading).foregroundStyle(.teal)
-          if family == .accessoryRectangular { Text(s.reading.temperature(s.fahrenheit)) }
-        }
-        .font(family == .accessoryRectangular ? .subheadline : .title.bold())
-        .minimumScaleFactor(0.65).lineLimit(1)
-        if family != .accessoryRectangular { Text(s.reading.temperature(s.fahrenheit)) }
-        (Text(s.reading.time, style: .relative) + Text(" ago")).font(.caption2)
       } else {
         Label("Open Dewpoint", systemImage: "humidity")
       }
-    }.containerBackground(.background, for: .widget)
+    }
+    .containerBackground(for: .widget) {
+      Theme.background(
+        entry.snapshot.map { Comfort(humidity: $0.reading.humidity) } ?? .comfortable)
+    }
+  }
+
+  private func small(_ snapshot: Snapshot) -> some View {
+    VStack(alignment: .leading, spacing: 3) {
+      WidgetTitle(snapshot: snapshot)
+      HStack {
+        ReadingLabel(sample: snapshot.reading).foregroundStyle(Theme.humidity)
+        if family == .accessoryRectangular {
+          Text(snapshot.reading.temperature(snapshot.fahrenheit))
+        }
+      }
+      .font(family == .accessoryRectangular ? .subheadline : .title.bold())
+      .minimumScaleFactor(0.65).lineLimit(1)
+      if family != .accessoryRectangular {
+        Text(snapshot.reading.temperature(snapshot.fahrenheit))
+      }
+      WidgetAge(time: snapshot.reading.time)
+    }
   }
 }
 
@@ -67,6 +77,6 @@ struct DewpointWidget: Widget {
     }
     .configurationDisplayName("Room climate")
     .description("The last saved reading for your selected room.")
-    .supportedFamilies([.systemSmall, .accessoryRectangular])
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
   }
 }

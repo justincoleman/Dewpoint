@@ -1,7 +1,7 @@
 import Foundation
 
 /// One plotted chart position. Points in the same segment join into a line.
-public struct TrendPoint: Identifiable, Equatable, Sendable {
+public struct TrendPoint: Identifiable, Codable, Equatable, Sendable {
   public let time: Date
   public let celsius: Double
   public let humidity: Double

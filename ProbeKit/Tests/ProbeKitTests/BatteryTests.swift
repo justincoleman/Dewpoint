@@ -38,8 +38,9 @@ private func hear(_ room: inout Room, _ levels: [String], from second: Int) {
   room.alias = "Basement"
   #expect(room.reminders.isEmpty)
   room.remindAfterDays = 3
-  #expect(room.reminders.map(\.timing)
-    == [.once(start.addingTimeInterval(3 * 86400)), .once(start.addingTimeInterval(6 * 86400))])
+  #expect(
+    room.reminders.map(\.timing)
+      == [.once(start.addingTimeInterval(3 * 86400)), .once(start.addingTimeInterval(6 * 86400))])
   hear(&room, Array(repeating: "Low", count: 5), from: 3600)
   #expect(room.reminders.map(\.id) == room.reminderIDs)
   #expect(room.reminders[0].timing == .daily(hour: 18))

@@ -5,9 +5,13 @@ import SwiftUI
 struct HumidityDial: View {
   let sample: Sample
   let isLive: Bool
+  /// Percentage points since three hours ago.
+  var change: Int?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var comfort: Comfort { Comfort(humidity: sample.humidity) }
+  /// A single percent is within the sensor's own noise.
+  private var trend: Int? { change.flatMap { abs($0) >= 2 ? $0 : nil } }
   private var level: Double { Double(sample.humidity) / 100 }
 
   var body: some View {
@@ -36,7 +40,9 @@ struct HumidityDial: View {
     .animation(reduceMotion ? nil : .smooth(duration: 0.8), value: sample.humidity)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Relative humidity")
-    .accessibilityValue("\(sample.humidity) percent, \(comfort.rawValue.lowercased())")
+    .accessibilityValue(
+      "\(sample.humidity) percent, \(comfort.rawValue.lowercased())"
+        + (trend.map { ", \($0 > 0 ? "up" : "down") \(abs($0)) percent in 3 hours" } ?? ""))
   }
 
   private var glass: some View {
@@ -61,6 +67,15 @@ struct HumidityDial: View {
       .monospacedDigit()
       Text(comfort.rawValue)
         .font(.system(size: size * 0.062, weight: .semibold, design: .rounded))
+      if let trend {
+        Label(
+          "\(abs(trend))% in 3 hours",
+          systemImage: trend > 0 ? "arrow.up.right" : "arrow.down.right"
+        )
+        .font(.system(size: size * 0.044, weight: .medium, design: .rounded))
+        .opacity(0.8)
+        .padding(.top, size * 0.015)
+      }
     }
     .lineLimit(1)
     .foregroundStyle(.primary)

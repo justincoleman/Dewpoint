@@ -89,7 +89,8 @@ private func folder() throws -> URL {
 @Test func yearFitsInAMegabyte() throws {
   let directory = try folder()
   var archive = HistoryArchive(directory: directory)
-  archive.add((0..<8760).flatMap { hour in (0..<60).map { sample(hour * 60 + $0, 50, 21.7) } }, to: id)
+  archive.add(
+    (0..<8760).flatMap { hour in (0..<60).map { sample(hour * 60 + $0, 50, 21.7) } }, to: id)
   try archive.save()
   let size = try Data(contentsOf: directory.appending(path: "history-\(id.uuidString).json")).count
   #expect(size < 1_000_000)

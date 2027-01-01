@@ -103,12 +103,16 @@ public struct Snapshot: Codable, Sendable {
   public let fahrenheit: Bool
   /// Medium or Low once the sensor has settled on it, otherwise nil.
   public let weakBattery: String?
+  /// The last day for the chart widgets, in half-hour steps.
+  public let trail: [TrendPoint]?
   public static let group = "group.com.justincoleman.Dewpoint"
   public init(room: Room, fahrenheit: Bool) {
     title = room.title
     reading = room.latest
     self.fahrenheit = fahrenheit
     weakBattery = room.weakBattery?.level
+    trail = Trend.points(
+      room.history, from: room.latest.time.addingTimeInterval(-86400), bucket: 1800, gap: 2700)
   }
 }
 
