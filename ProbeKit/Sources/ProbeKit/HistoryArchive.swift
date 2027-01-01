@@ -31,6 +31,15 @@ public struct HourSummary: Codable, Equatable, Sendable {
     sumHumidity += sample.humidity
   }
 
+  static func hours(_ samples: [Sample]) -> [HourSummary] {
+    var hours = [Int: HourSummary]()
+    for sample in samples {
+      let hour = Int(floor(sample.time.timeIntervalSince1970 / 3600))
+      hours[hour, default: HourSummary(hour: hour)].add(sample)
+    }
+    return hours.values.sorted { $0.hour < $1.hour }
+  }
+
   /// Short names keep a year of one room under a megabyte.
   private enum CodingKeys: String, CodingKey {
     case hour = "h"
@@ -63,13 +72,8 @@ public struct HistoryArchive: Sendable {
   /// minute readings expiring and still improves when gaps are filled.
   public mutating func add(_ samples: [Sample], to id: UUID) {
     if rooms[id] == nil { load(id) }
-    var fresh = [Int: HourSummary]()
-    for sample in samples {
-      let hour = Int(floor(sample.time.timeIntervalSince1970 / 3600))
-      fresh[hour, default: HourSummary(hour: hour)].add(sample)
-    }
     var hours = rooms[id] ?? []
-    for summary in fresh.values {
+    for summary in HourSummary.hours(samples) {
       let position = hours.lastIndex { $0.hour <= summary.hour }
       if let position, hours[position].hour == summary.hour {
         guard summary.count > hours[position].count else { continue }

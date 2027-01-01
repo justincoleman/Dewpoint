@@ -15,24 +15,43 @@ private func room(_ minutes: [Int]) -> Room {
   return room
 }
 
-@Test func fillsOnlyGapsSinceTheLastFill() {
-  #expect(room([]).needsFill(at: now))
-  #expect(!room(Array(0..<1440)).needsFill(at: now))
-  // Recorded for the last hour only: the sensor may hold the rest.
+@Test func asksOnlyForTimeSinceTheLastFill() {
+  // Never filled: everything the sensor may hold.
+  #expect(room([]).fillRequest(at: now) == 28800)
+  // It had nothing older than this, so don't ask again.
   var recent = room(Array(0..<60))
-  #expect(recent.needsFill(at: now))
-  // It had nothing older, so don't ask again.
   recent.filledThrough = now.addingTimeInterval(-50 * 60)
-  #expect(!recent.needsFill(at: now))
-  // Away for a while after that fill.
+  #expect(recent.fillRequest(at: now) == nil)
+  // A short break asks for a day, and a long one for all of it plus an hour.
   var away = room([40, 41, 42])
   away.filledThrough = now.addingTimeInterval(-40 * 60)
-  #expect(away.needsFill(at: now))
+  #expect(away.fillRequest(at: now) == 1440)
+  away.filledThrough = now.addingTimeInterval(-3 * 86400)
+  #expect(away.fillRequest(at: now) == 3 * 1440 + 60)
+  away.filledThrough = now.addingTimeInterval(-60 * 86400)
+  #expect(away.fillRequest(at: now) == 28800)
   away.filledThrough = now.addingTimeInterval(-9 * 60)
-  #expect(!away.needsFill(at: now))
+  #expect(away.fillRequest(at: now) == nil)
   // A clock that was once ahead must not switch filling off.
   away.filledThrough = now.addingTimeInterval(86400)
-  #expect(away.needsFill(at: now))
+  #expect(away.fillRequest(at: now) == 28800)
+}
+
+@Test func rejectsHistoryThatIsShifted() {
+  let phone = room(Array(0..<30))
+  // Warm days and cool nights, over four days.
+  func reading(_ minutesAgo: Int, shiftedBy shift: Int = 0) -> Sample {
+    let angle = Double(minutesAgo + shift) / 1440 * 2 * .pi
+    return sample(Double(minutesAgo), 20 + 4 * sin(angle), 45 + Int(8 * sin(angle)))
+  }
+  var archive = HistoryArchive(directory: .temporaryDirectory)
+  archive.add((1440..<4320).map { reading($0) }, to: phone.id)
+  let hours = archive.rooms[phone.id]!
+  let recent = (0..<30).reversed().map { sample(Double($0)) }
+  #expect(phone.agrees(with: (30..<5760).reversed().map { reading($0) } + recent, archive: hours))
+  #expect(
+    !phone.agrees(
+      with: (30..<5760).reversed().map { reading($0, shiftedBy: 360) } + recent, archive: hours))
 }
 
 @Test func rejectsDownloadsThatDisagree() {

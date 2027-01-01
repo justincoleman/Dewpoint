@@ -73,7 +73,7 @@ struct SettingsView: View {
             Label("Bluetooth diagnostics", systemImage: "antenna.radiowaves.left.and.right")
           }
         } footer: {
-          Text("Dewpoint records while it’s open. Some sensors can fill in the last 24 hours, under Sensor history. Widgets show the last saved reading.")
+          Text("Dewpoint records while it’s open. Some sensors can fill in what they recorded meanwhile, under Sensor history. Widgets show the last saved reading.")
         }
       }
       .navigationTitle("Settings")

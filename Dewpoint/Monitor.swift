@@ -183,12 +183,12 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   private func fillIfNeeded(_ id: UUID) {
     guard !sync.busy, sync.preview.isEmpty, storageError == nil, fillAttempts[id] == nil,
       let room = rooms.first(where: { $0.id == id }), room.autoFill == true,
-      HistoryMode(sensorName: room.name) == .seriesS, room.needsFill(at: .now)
+      HistoryMode(sensorName: room.name) == .seriesS, let minutes = room.fillRequest(at: .now)
     else { return }
     fillAttempts[id] = .now
-    sync.start(room, mode: .seriesS) { [weak self] samples in
+    sync.start(room, mode: .seriesS, minutes: minutes) { [weak self] samples in
       guard let self, let room = self.rooms.first(where: { $0.id == id }) else { return }
-      if room.agrees(with: samples) {
+      if room.agrees(with: samples, archive: self.archive.rooms[id] ?? []) {
         self.add(samples, to: id)
         if self.storageError == nil { self.fillAttempts[id] = nil }
       } else if id == self.room?.id {
@@ -208,12 +208,15 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   private func add(_ samples: [Sample], to id: UUID) {
     guard let index = rooms.firstIndex(where: { $0.id == id }) else { return }
     var updated = rooms
-    let count = updated[index].fillGaps(samples, now: .now)
+    updated[index].fillGaps(samples, now: .now)
     updated[index].filledThrough = .now
     do {
       try JSONEncoder().encode(updated).write(to: file, options: .atomic)
       rooms = updated
-      sync.clear("Added \(count) missing minutes to \(updated[index].title).")
+      // Minute readings only last a day, so older ones go straight into the hourly history.
+      archive.add(samples, to: id)
+      let oldest = samples.first?.time.formatted(date: .abbreviated, time: .shortened) ?? ""
+      sync.clear("Filled gaps in \(updated[index].title) back to \(oldest).")
       save(force: true)
     } catch { storageError = "Import failed. Saved history was unchanged." }
   }

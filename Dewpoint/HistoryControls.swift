@@ -21,7 +21,7 @@ struct HistoryControls: View {
         .disabled(monitor.storageError != nil || monitor.previewMode)
       } footer: {
         Text(
-          "When you open Dewpoint after a break, it adds what the sensor recorded in the last 24 hours. This sets the sensor’s clock to your phone’s time. Turn it on only for your own sensor."
+          "When you open Dewpoint after a break, it adds what the sensor recorded since the last time, up to 20 days. This sets the sensor’s clock to your phone’s time. Turn it on only for your own sensor."
         )
       }
     }
@@ -44,7 +44,7 @@ struct HistoryControls: View {
         Picker("Protocol", selection: $mode) {
           ForEach(HistoryMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }.pickerStyle(.segmented)
-        Button("Download last 24 hours", systemImage: "arrow.down.circle") {
+        Button("Download stored history", systemImage: "arrow.down.circle") {
           confirm = true
         }.disabled(monitor.storageError != nil || monitor.previewMode)
         if !sync.message.isEmpty { Text(sync.message).font(.footnote) }
@@ -61,7 +61,7 @@ struct HistoryControls: View {
       Text("Experimental")
     } footer: {
       Text(
-        "Use S-series for models ending in S, such as TP350S, and Classic for others. S-series sets the sensor clock. Keep Dewpoint open. Times are estimated at one-minute intervals. Existing readings take priority."
+        "Use S-series for models ending in S, such as TP350S, and Classic for others. S-series sets the sensor clock. S-series asks for up to 20 days, which can take half a minute, and Classic for one day. Keep Dewpoint open. Times are estimated at one-minute intervals. Existing readings take priority."
       )
     }
     .onAppear { mode = HistoryMode(sensorName: room.name) }

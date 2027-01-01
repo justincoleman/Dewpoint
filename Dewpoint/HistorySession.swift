@@ -14,6 +14,8 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
   private var writer: CBCharacteristic?
   private var reader: CBCharacteristic?
   private var deadline: Task<Void, Never>?
+  private var minutes = 1440
+  private var requested = Date.distantPast
   private var sender: Task<Void, Never>?
   @ObservationIgnored private var transfer: DayTransfer?
   private var remainingServices = 0
@@ -27,9 +29,13 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
   private(set) var trace = ""
   private(set) var preview = [Sample]()
 
-  func start(_ room: Room, mode: HistoryMode, completion: (([Sample]) -> Void)? = nil) {
+  func start(
+    _ room: Room, mode: HistoryMode, minutes: Int = HistoryMode.longest,
+    completion: (([Sample]) -> Void)? = nil
+  ) {
     guard !busy else { return }
     self.completion = completion
+    self.minutes = mode == .classic ? 1440 : minutes
     automatic = completion != nil
     target = room.id
     self.mode = mode
@@ -38,9 +44,22 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
     message = "Connecting to \(room.title)…"
     trace = "\(room.name) · \(mode.rawValue)" + (automatic ? " · Automatic" : "")
     manager = CBCentralManager(delegate: self, queue: .main)
+    wait(seconds: 45)
+  }
+
+  /// Gives up after this long without progress. Each piece of history starts it again.
+  private func wait(seconds: Int) {
+    deadline?.cancel()
     deadline = Task { [weak self] in
-      do { try await Task.sleep(for: .seconds(45)) } catch { return }
+      do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
       guard let self else { return }
+      if self.transfer?.progress == 0, self.minutes > 1440, let device = self.device {
+        // This sensor may not accept long requests, so try a single day.
+        self.trace += "\nNo answer to \(self.minutes) minutes. Trying 1440."
+        self.minutes = 1440
+        self.request(from: device)
+        return
+      }
       let ignored = self.transfer?.progress == 0
       let other = self.mode == .classic ? HistoryMode.seriesS : .classic
       self.finish(
@@ -53,7 +72,10 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
   }
 
   func finish(_ status: String) {
-    if let transfer { trace += "\n" + transfer.summary + "\n" + status }
+    if let transfer {
+      let seconds = Int(Date().timeIntervalSince(requested))
+      trace += "\n\(transfer.summary), \(seconds) seconds\n" + status
+    }
     busy = false
     automatic = false
     completion = nil
@@ -152,10 +174,18 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
   func peripheral(
     _ p: CBPeripheral, didUpdateNotificationStateFor c: CBCharacteristic, error: Error?
   ) {
-    guard p === device, c === reader, let writer else { return }
+    guard p === device, c === reader else { return }
     guard error == nil, c.isNotifying else { return finish("Couldn’t enable history responses.") }
-    message = "Requesting the last 24 hours…"
-    let commands = mode.commands(at: .now)
+    request(from: p)
+  }
+
+  private func request(from p: CBPeripheral) {
+    guard let writer else { return }
+    message = "Requesting stored history…"
+    transfer = nil
+    wait(seconds: 25)
+    let commands = mode.commands(at: .now, minutes: minutes)
+    sender?.cancel()
     sender = Task { [weak self] in
       for (index, command) in commands.enumerated() {
         if index > 0 {
@@ -170,8 +200,9 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
         var outgoing = command
         if index == commands.count - 1 {
           let now = Date()
-          self.transfer = DayTransfer(mode: self.mode, requestTime: now)
-          outgoing = self.mode.commands(at: now)[index]
+          self.requested = now
+          self.transfer = DayTransfer(mode: self.mode, requestTime: now, minutes: self.minutes)
+          outgoing = self.mode.commands(at: now, minutes: self.minutes)[index]
         }
         p.writeValue(Data(outgoing), for: writer, type: type)
       }
@@ -188,7 +219,7 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
     if trace.count < 850 {
       trace += "\nRX " + data.prefix(24).map { String(format: "%02X", $0) }.joined(separator: " ")
     }
-    guard transfer != nil else { return }
+    guard let before = transfer?.progress else { return }
     do {
       if let samples = try transfer?.accept(Array(data)) {
         if let completion {
@@ -199,6 +230,7 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
         finish("Received \(samples.count) readings. Review before saving.")
       } else if let n = transfer?.progress, n > 0 {
         message = "Receiving history · \(n) minutes"
+        if n > before { wait(seconds: 15) }
       }
     } catch { finish(error.localizedDescription) }
   }

@@ -4,6 +4,10 @@ public enum HistoryMode: String, CaseIterable, Sendable {
   case classic = "Classic"
   case seriesS = "S-series"
 
+  /// Twenty days, the most a TP357S answers. Asking for more than a sensor holds
+  /// returns everything it has, but asking for more than this returns nothing.
+  public static let longest = 28800
+
   /// The likely protocol for an advertised name, such as "TP350S" or "TP357 (1A2B)".
   /// S models answer Classic with live readings only.
   public init(sensorName: String) {
@@ -11,7 +15,9 @@ public enum HistoryMode: String, CaseIterable, Sendable {
     self = model.uppercased().hasSuffix("S") ? .seriesS : .classic
   }
 
-  public func commands(at date: Date, zone: TimeZone = .current) -> [[UInt8]] {
+  public func commands(
+    at date: Date, minutes: Int = 1440, zone: TimeZone = .current
+  ) -> [[UInt8]] {
     if self == .classic { return [[0xa7, 0, 0, 0, 0, 0x7a]] }
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = zone
@@ -21,7 +27,8 @@ public enum HistoryMode: String, CaseIterable, Sendable {
     let weekday = UInt8((cal.component(.weekday, from: date) + 5) % 7 + 1)
     var sync: [UInt8] = [0xa5] + clock + [weekday]
     sync.append(sync.reduce(0, &+))
-    var request: [UInt8] = [1, 9, 0, 0, 0] + clock + [0xa0, 0x05]  // 1,440 minutes
+    let count = UInt16(min(max(minutes, 1), Self.longest))
+    var request: [UInt8] = [1, 9, 0, 0, 0] + clock + [UInt8(count & 255), UInt8(count >> 8)]
     request.append(request.reduce(0, &+))
     return [
       sync, [204, 204, 2, 1, 0, 0, 1, 4, 102, 102], [204, 204, 4, 0, 0, 0, 4, 102, 102],
@@ -44,9 +51,16 @@ public enum TransferError: Error, LocalizedError {
 public struct DayTransfer: Sendable {
   private let mode: HistoryMode
   private let anchor: Date
+  private let limit: Int
+  private var blanks = 0
   private var pages: [Int: [UInt8]] = [:]
   private var stream: [UInt8] = []
-  public var progress: Int { mode == .classic ? pages.count * 5 : max(0, (stream.count - 7) / 3) }
+  public var progress: Int {
+    if mode == .classic { return pages.count * 5 }
+    // The frame ends with a checksum and two marker bytes, once they arrive.
+    let complete = stream.count > 9 && stream.suffix(2) == [102, 102]
+    return max(0, (stream.count - (complete ? 10 : 7)) / 3)
+  }
 
   /// What arrived so far, to tell a short history from a dropped connection.
   public var summary: String {
@@ -57,12 +71,16 @@ public struct DayTransfer: Sendable {
       }
       let blank = pages.values.filter { $0.allSatisfy { $0 == 0xff } }.count
       return "\(pages.count) of 288 packets, numbers \(first) to \(last), \(blank) blank"
-    case .seriesS: return stream.isEmpty ? "No history bytes" : "\(stream.count) history bytes"
+    case .seriesS:
+      guard stream.count >= 7 else { return "No history bytes" }
+      let declared = (Int(stream[3]) + 256 * Int(stream[4]) + 65536 * Int(stream[5]) - 1) / 3
+      return "\(progress) of \(declared) minutes, \(limit) requested, \(blanks) blank"
     }
   }
 
-  public init(mode: HistoryMode, requestTime: Date) {
+  public init(mode: HistoryMode, requestTime: Date, minutes: Int = 1440) {
     self.mode = mode
+    limit = mode == .classic ? 1440 : min(max(minutes, 1), HistoryMode.longest)
     anchor = Date(timeIntervalSince1970: floor(requestTime.timeIntervalSince1970 / 60) * 60)
   }
 
@@ -86,12 +104,12 @@ public struct DayTransfer: Sendable {
       // The sensor keeps sending live readings between pieces of history.
       if packet.count == 7 && packet.starts(with: [0xc2, 0, 0]) { return nil }
       if stream.isEmpty && packet.count >= 3 && packet[2] != 1 { return nil }
-      guard stream.count + packet.count <= 4330 else { throw TransferError.invalid }
+      guard stream.count + packet.count <= limit * 3 + 10 else { throw TransferError.invalid }
       stream += packet
       guard stream.count >= 7 else { return nil }
       let length = Int(stream[3]) + 256 * Int(stream[4]) + 65536 * Int(stream[5])
       guard stream.starts(with: [204, 204, 1]), stream[6] == 0,
-        length <= 4321, length % 3 == 1
+        length <= limit * 3 + 1, length % 3 == 1
       else { throw TransferError.invalid }
       guard stream.count >= length + 9 else { return nil }
       guard stream.count == length + 9, stream.suffix(2) == [102, 102],
@@ -103,7 +121,10 @@ public struct DayTransfer: Sendable {
     for i in stride(from: 0, to: payload.count, by: 3) {
       let raw = UInt16(payload[i]) | UInt16(payload[i + 1]) << 8
       let humidity = Int(payload[i + 2])
-      if raw == 65535 && (mode == .classic || humidity == 255) { continue }
+      if raw == 65535 && (mode == .classic || humidity == 255) {
+        blanks += 1
+        continue
+      }
       let c = Double(Int16(bitPattern: raw)) / 10
       guard (-50...100).contains(c), humidity <= 100 else { throw TransferError.invalid }
       let age = mode == .classic ? 1439 - i / 3 : i / 3

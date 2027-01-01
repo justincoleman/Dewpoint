@@ -66,6 +66,33 @@ private let framed: [UInt8] = [204, 204, 1, 7, 0, 0, 0, 200, 0, 55, 206, 255, 80
   #expect(result?.last?.celsius == 22)
 }
 
+@Test func twentyDayTransfer() throws {
+  let count = HistoryMode.longest
+  let request = HistoryMode.seriesS.commands(at: date, minutes: 99999)[3]
+  #expect(Array(request[13..<15]) == [0x80, 0x70])
+  #expect(Array(HistoryMode.seriesS.commands(at: date)[3][13..<15]) == [0xa0, 0x05])
+
+  let length = count * 3 + 1
+  var frame: [UInt8] = [
+    204, 204, 1, UInt8(length & 255), UInt8(length >> 8 & 255), UInt8(length >> 16), 0,
+  ]
+  for i in 0..<count { frame += i == 5 ? [255, 255, 255] : [102, 0, UInt8(40 + i % 50)] }
+  frame.append(frame.dropFirst(2).reduce(0, &+))
+  frame += [102, 102]
+  var day = DayTransfer(mode: .seriesS, requestTime: date)
+  #expect(throws: TransferError.self) { try day.accept(frame) }
+  var transfer = DayTransfer(mode: .seriesS, requestTime: date, minutes: count)
+  var result: [Sample]?
+  for offset in stride(from: 0, to: frame.count, by: 50) {
+    #expect(result == nil)
+    result = try transfer.accept(Array(frame[offset..<min(offset + 50, frame.count)]))
+  }
+  let samples = try #require(result)
+  #expect(samples.count == count - 1)
+  #expect(samples.last!.time.timeIntervalSince(samples[0].time) == Double(count - 1) * 60)
+  #expect(transfer.summary == "28800 of 28800 minutes, 28800 requested, 1 blank")
+}
+
 @Test func liveReadingDuringSTransfer() throws {
   var d = DayTransfer(mode: .seriesS, requestTime: date)
   #expect(try d.accept(Array(framed.prefix(9))) == nil)
