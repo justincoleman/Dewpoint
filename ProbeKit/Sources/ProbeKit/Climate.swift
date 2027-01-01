@@ -53,6 +53,11 @@ public struct Room: Identifiable, Codable, Sendable {
   public private(set) var battery: BatteryRecord?
   /// Days without a live reading before a reminder. Nil means no reminders at all.
   public var remindAfterDays: Int?
+  /// When batteries were replaced, oldest first.
+  public private(set) var batteryChanges: [Date]?
+  public var limits: AlertLimits?
+  /// Events that began before this have been seen.
+  public var reviewedThrough: Date?
   public init(id: UUID, name: String, sample: Sample) {
     self.id = id
     self.name = name
@@ -63,8 +68,23 @@ public struct Room: Identifiable, Codable, Sendable {
 
   private mutating func hearBattery(_ value: Sample) {
     var record = battery ?? BatteryRecord(level: "Good", since: value.time)
+    let wasWeak = record.isWeak
     record.hear(value.battery, at: value.time)
     battery = record
+    if wasWeak && !record.isWeak { logBatteryChange(value.time) }
+  }
+
+  /// Ignores a second entry within a day, so logging by hand and noticing the new
+  /// batteries count once.
+  public mutating func logBatteryChange(_ date: Date) {
+    var changes = batteryChanges ?? []
+    guard !changes.contains(where: { abs($0.timeIntervalSince(date)) < 86400 }) else { return }
+    changes.append(date)
+    batteryChanges = changes.sorted()
+  }
+
+  public mutating func removeBatteryChange(_ date: Date) {
+    batteryChanges?.removeAll { $0 == date }
   }
 
   public mutating func receive(_ value: Sample) {

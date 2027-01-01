@@ -43,6 +43,15 @@ public enum Trend {
     return points
   }
 
+  /// The point closest to a touch, if there is one within reach.
+  public static func nearest(_ points: [TrendPoint], to date: Date, within reach: TimeInterval)
+    -> TrendPoint?
+  {
+    points.min {
+      abs($0.time.timeIntervalSince(date)) < abs($1.time.timeIntervalSince(date))
+    }.flatMap { abs($0.time.timeIntervalSince(date)) <= reach ? $0 : nil }
+  }
+
   /// A padded axis range at least `minimumSpan` wide, so small changes stay small.
   public static func domain(low: Double, high: Double, minimumSpan: Double) -> ClosedRange<Double> {
     let span = max((high - low) * 1.2, minimumSpan)

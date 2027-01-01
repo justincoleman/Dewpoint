@@ -1,0 +1,184 @@
+import Foundation
+import Testing
+
+@testable import ProbeKit
+
+private let utc: Calendar = {
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+  return calendar
+}()
+/// Midnight UTC.
+private let midnight = Date(timeIntervalSince1970: 1_800_057_600)
+
+private func sample(_ time: Date, _ celsius: Double, _ humidity: Int) -> Sample {
+  Sample(time: time, celsius: celsius, humidity: humidity, battery: "Good")
+}
+/// Hours from `start`, each with twelve identical readings. Nil leaves an hour out.
+private func hours(_ start: Date, _ values: [(Double, Int)?]) -> [HourSummary] {
+  HourSummary.hours(
+    values.enumerated().flatMap { index, value in
+      value.map { value in
+        (0..<12).map {
+          sample(start.addingTimeInterval(Double(index * 3600 + $0 * 300)), value.0, value.1)
+        }
+      } ?? []
+    })
+}
+
+@Test func dampSummaryCountsRecordedHours() throws {
+  #expect(DampSummary(hours(midnight, Array(repeating: (15, 70), count: 11)), from: midnight, calendar: utc) == nil)
+  // Damp 0:00 to 5:00, dry for the rest of the day, twice, with one missing hour.
+  var day: [(Double, Int)?] = Array(repeating: (15, 65), count: 5) + Array(repeating: (15, 50), count: 19)
+  day += day
+  day[26] = nil
+  let summary = try #require(DampSummary(hours(midnight, day), from: midnight, calendar: utc))
+  #expect(summary.recorded == 47 && summary.damp == 9 && summary.longestRun == 5)
+  #expect(summary.mostly == .overnight && summary.moldRisk == .low)
+  #expect(DampSummary(hours(midnight, day), from: midnight, limit: 70, calendar: utc)?.damp == 0)
+}
+
+@Test func moldRiskFollowsTheLongestRun() {
+  func risk(_ values: [(Double, Int)?]) -> DampSummary.MoldRisk? {
+    DampSummary(hours(midnight, values), from: midnight, calendar: utc)?.moldRisk
+  }
+  let damp: (Double, Int)? = (15, 60)
+  #expect(risk(Array(repeating: damp, count: 23)) == .low)
+  #expect(risk(Array(repeating: damp, count: 24)) == .watch)
+  #expect(risk(Array(repeating: damp, count: 48)) == .raised)
+  // Nobody knows what happened in a missing hour, so it ends the run.
+  #expect(risk(Array(repeating: damp, count: 30) + [nil] + Array(repeating: damp, count: 30)) == .watch)
+}
+
+@Test func weeksNeedEnoughHours() throws {
+  let end = midnight.addingTimeInterval(14 * 86400 - 1)
+  let two = hours(midnight, Array(repeating: (14, 50), count: 168) + Array(repeating: (16, 58), count: 168))
+  let weeks = try #require(WeekComparison(two, endingAt: end))
+  #expect(weeks.previousHumidity == 50 && weeks.humidity == 58)
+  #expect(abs(weeks.celsius - weeks.previousCelsius - 2) < 0.001)
+  #expect(WeekComparison(Array(two.suffix(190).prefix(185)), endingAt: end) == nil)
+}
+
+@Test func typicalDayNeedsThreeDays() {
+  let day: [(Double, Int)?] = (0..<24).map { (15, 40 + $0) }
+  #expect(TypicalHour.day(hours(midnight, day + day), from: midnight, calendar: utc).isEmpty)
+  let typical = TypicalHour.day(hours(midnight, day + day + day), from: midnight, calendar: utc)
+  #expect(typical.map(\.hour) == Array(0..<24))
+  #expect(typical[7].humidity == 47)
+}
+
+@Test func changeComparesWithThreeHoursAgo() throws {
+  var room = Room(id: UUID(), name: "TP350S", sample: sample(midnight, 15, 50))
+  #expect(room.change() == nil)
+  room.fillGaps(
+    (1...200).map { sample(midnight.addingTimeInterval(Double(-60 * $0)), 14, 44) }, now: midnight)
+  let change = try #require(room.change())
+  #expect(change.humidity == 6 && abs(change.celsius - 1) < 0.001)
+  #expect(try #require(change.dewPoint) > 0)
+}
+
+@Test func eventsJoinAndStayDismissed() {
+  let limits = AlertLimits()
+  // Damp on and off around the limit is one event.
+  let wobble = hours(midnight, [(15, 55), (15, 62), (15, 58), (15, 64), (15, 57)])
+  let events = RoomEvent.find(wobble, limits: limits, since: .distantPast)
+  #expect(events.map(\.kind) == [.damp])
+  #expect(events[0].hours == 2 && events[0].extreme == 64)
+  #expect(events[0].start == midnight.addingTimeInterval(3600))
+  // Seen once, it doesn't come back while it continues.
+  #expect(RoomEvent.find(wobble, limits: limits, since: midnight.addingTimeInterval(7200)).isEmpty)
+  var off = limits
+  off.enabled = false
+  #expect(RoomEvent.find(wobble, limits: off, since: .distantPast).isEmpty)
+}
+
+@Test func eventsCoverColdDryAndJumps() {
+  let found = RoomEvent.find(
+    hours(midnight, [(10, 45), (10, 56), (3, 56), (3, 25), nil, (12, 50)]), limits: AlertLimits(),
+    since: .distantPast)
+  #expect(Set(found.map(\.kind)) == [.jump, .drop, .cold, .dry])
+  #expect(found.first { $0.kind == .jump }?.extreme == 11)
+  #expect(found.first { $0.kind == .cold }?.hours == 2)
+  // Too few readings to judge, and no comparison across a missing hour.
+  let brief = HourSummary.hours([sample(midnight, 15, 90)])
+  #expect(RoomEvent.find(brief, limits: AlertLimits(), since: .distantPast).isEmpty)
+  #expect(
+    RoomEvent.find(hours(midnight, [(15, 40), nil, (15, 55)]), limits: AlertLimits(), since: .distantPast)
+      .isEmpty)
+}
+
+@Test func airingUsesDewPoints() {
+  let basement = sample(midnight, 15, 60)  // Dew point about 7.3°C.
+  func air(_ dewPoint: Double, _ hour: Double = 0) -> OutdoorAir {
+    OutdoorAir(time: midnight.addingTimeInterval(hour * 3600), celsius: 20, dewPoint: dewPoint)
+  }
+  #expect(Airing(room: basement, outdoor: air(3)) == .drier)
+  #expect(Airing(room: basement, outdoor: air(8)) == .same)
+  #expect(Airing(room: basement, outdoor: air(11)) == .damper)
+  #expect(Airing(room: basement, outdoor: air(16)) == .condensation)
+  #expect(
+    Airing.bestTime(room: basement, now: air(11), forecast: [air(9, 1), air(2, 5), air(4, 6)]) == air(2, 5))
+  #expect(Airing.bestTime(room: basement, now: air(3), forecast: [air(2, 5)]) == nil)
+  #expect(Airing.bestTime(room: basement, now: air(12), forecast: [air(9, 1)]) == nil)
+}
+
+@Test func batterySetsAreLoggedOnce() {
+  var room = Room(id: UUID(), name: "TP350S", sample: sample(midnight, 15, 50))
+  for i in 1...5 {
+    room.receive(Sample(time: midnight.addingTimeInterval(Double(i)), celsius: 15, humidity: 50, battery: "Low"))
+  }
+  #expect(room.batteryChanges == nil)
+  let day = midnight.addingTimeInterval(86400 * 3)
+  room.logBatteryChange(day)
+  for i in 1...5 { room.receive(sample(day.addingTimeInterval(Double(i)), 15, 50)) }
+  #expect(room.batteryChanges == [day])
+  room.removeBatteryChange(day)
+  #expect(room.batteryChanges == [])
+}
+
+@Test func backupRoundTrip() throws {
+  let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+  try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: folder) }
+  var room = Room(id: UUID(), name: "TP350S", sample: sample(midnight, 15, 50))
+  room.alias = "=Base\"ment"
+  room.logBatteryChange(midnight)
+  var archive = HistoryArchive(directory: folder)
+  let recorded = (0..<40).map { sample(midnight.addingTimeInterval(Double($0 * 60)), 15.5, 50) }
+  archive.add(recorded, to: room.id)
+  try archive.save()
+  let data = try JSONEncoder().encode(Backup(rooms: [room], archive: archive))
+
+  // Into a phone that already has a fuller version of the same hour and its own name.
+  let backup = try Backup.read(data)
+  var other = Room(id: room.id, name: "TP350S", sample: sample(midnight, 15, 50))
+  other.alias = "Cellar"
+  other.merge(backup.rooms[0], now: midnight)
+  #expect(other.alias == "Cellar" && other.batteryChanges == [midnight])
+  var fuller = HistoryArchive(directory: folder.appending(path: "none"))
+  fuller.add((0..<60).map { sample(midnight.addingTimeInterval(Double($0 * 60)), 15, 52) }, to: room.id)
+  fuller.merge(backup.history[0].hours, to: room.id)
+  #expect(fuller.rooms[room.id]?.map(\.count) == [60])
+  var empty = HistoryArchive(directory: folder.appending(path: "none"))
+  empty.merge(backup.history[0].hours, to: room.id)
+  #expect(empty.rooms[room.id] == archive.rooms[room.id])
+
+  let csv = Backup.csv([room], archive).split(separator: "\n")
+  #expect(csv.count == 2)
+  #expect(csv[1].hasPrefix("\"'=Base\"\"ment\",") && csv[1].hasSuffix(",40,50.0,50,50,15.5,15.5,15.5"))
+
+  #expect(throws: Backup.Problem.self) { try Backup.read(Data("{}".utf8)) }
+  let bad = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\"n\":40", with: "\"n\":0")
+  #expect(throws: Backup.Problem.self) { try Backup.read(Data(bad.utf8)) }
+
+  try archive.remove(room.id)
+  #expect(archive.rooms[room.id] == nil)
+  #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+}
+
+@Test func touchFindsTheNearestPoint() {
+  let points = Trend.points(
+    (0..<10).map { sample(midnight.addingTimeInterval(Double($0 * 60)), 15, 50) }, from: midnight, bucket: 60)
+  #expect(Trend.nearest(points, to: midnight.addingTimeInterval(200), within: 60)?.time == midnight.addingTimeInterval(180))
+  #expect(Trend.nearest(points, to: midnight.addingTimeInterval(5000), within: 60) == nil)
+}

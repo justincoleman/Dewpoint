@@ -31,6 +31,14 @@ public struct HourSummary: Codable, Equatable, Sendable {
     sumHumidity += sample.humidity
   }
 
+  /// Whether a stored hour could have come from real readings.
+  var isPlausible: Bool {
+    (1...3600).contains(count) && lowTenths <= highTenths && lowHumidity <= highHumidity
+      && lowTenths >= -500 && highTenths <= 1000 && lowHumidity >= 0 && highHumidity <= 100
+      && (lowTenths * count...highTenths * count).contains(sumTenths)
+      && (lowHumidity * count...highHumidity * count).contains(sumHumidity)
+  }
+
   static func hours(_ samples: [Sample]) -> [HourSummary] {
     var hours = [Int: HourSummary]()
     for sample in samples {
@@ -73,7 +81,22 @@ public struct HistoryArchive: Sendable {
   public mutating func add(_ samples: [Sample], to id: UUID) {
     if rooms[id] == nil { load(id) }
     var hours = rooms[id] ?? []
-    for summary in HourSummary.hours(samples) {
+    merge(HourSummary.hours(samples), into: &hours, for: id)
+    rooms[id] = hours
+  }
+
+  /// Adds hours from a backup by the same rule.
+  public mutating func merge(_ summaries: [HourSummary], to id: UUID) {
+    if rooms[id] == nil { load(id) }
+    var hours = rooms[id] ?? []
+    merge(summaries, into: &hours, for: id)
+    rooms[id] = hours
+  }
+
+  private mutating func merge(
+    _ summaries: [HourSummary], into hours: inout [HourSummary], for id: UUID
+  ) {
+    for summary in summaries {
       let position = hours.lastIndex { $0.hour <= summary.hour }
       if let position, hours[position].hour == summary.hour {
         guard summary.count > hours[position].count else { continue }
@@ -83,7 +106,16 @@ public struct HistoryArchive: Sendable {
       }
       changed.insert(id)
     }
-    rooms[id] = hours
+  }
+
+  /// Forgets a room and deletes its file.
+  public mutating func remove(_ id: UUID) throws {
+    if FileManager.default.fileExists(atPath: file(id).path) {
+      try FileManager.default.removeItem(at: file(id))
+    }
+    rooms[id] = nil
+    changed.remove(id)
+    unreadable.remove(id)
   }
 
   private mutating func load(_ id: UUID) {
