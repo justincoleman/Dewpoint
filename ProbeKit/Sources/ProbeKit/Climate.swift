@@ -102,7 +102,8 @@ public struct Room: Identifiable, Codable, Sendable {
     battery = battery.flatMap {
       $0.since > limit ? nil : BatteryRecord(level: $0.level, since: $0.since)
     }
-    dismissed?.removeAll { $0.end > limit }
+    // An event ends with its hour, which may not be over yet.
+    dismissed?.removeAll { $0.end > limit.addingTimeInterval(3600) }
   }
 
   public mutating func dismiss(_ events: [RoomEvent]) {

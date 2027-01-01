@@ -39,7 +39,8 @@ public struct RoomEvent: Codable, Equatable, Identifiable, Sendable {
     switch kind {
     case .damp, .jump: worse = extreme >= seen.extreme + 5
     case .dry: worse = extreme <= seen.extreme - 5
-    case .cold: worse = extreme <= seen.extreme - 2
+    // Pipes can freeze from 0 degrees, so crossing it always counts.
+    case .cold: worse = extreme <= seen.extreme - 2 || (extreme <= 0 && seen.extreme > 0)
     case .drop: worse = extreme >= seen.extreme + 2
     }
     return worse || hours >= max(seen.hours + 24, seen.hours * 2)

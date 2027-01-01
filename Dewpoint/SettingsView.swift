@@ -150,11 +150,14 @@ private struct RoomNameField: View {
   let monitor: Monitor
   let room: Room
   @State private var name: String
+  /// The saved name this started from, to tell an edit from an outdated field.
+  @State private var saved: String
 
   init(monitor: Monitor, room: Room) {
     self.monitor = monitor
     self.room = room
     _name = State(initialValue: room.alias)
+    _saved = State(initialValue: room.alias)
   }
 
   var body: some View {
@@ -162,8 +165,11 @@ private struct RoomNameField: View {
       .submitLabel(.done)
       .onSubmit { monitor.rename(room.id, to: name) }
       // Restoring a backup can name the room while this is open.
-      .onChange(of: room.alias) { name = room.alias }
-      .onDisappear { monitor.rename(room.id, to: name) }
+      .onChange(of: room.alias) {
+        name = room.alias
+        saved = room.alias
+      }
+      .onDisappear { if name != saved { monitor.rename(room.id, to: name) } }
   }
 }
 

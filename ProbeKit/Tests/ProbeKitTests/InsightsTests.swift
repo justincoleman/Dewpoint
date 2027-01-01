@@ -111,6 +111,13 @@ private func hours(_ start: Date, _ values: [(Double, Int)?]) -> [HourSummary] {
       == [1.5])
   let long = hours(midnight, Array(repeating: (3.8, 50), count: 25))
   #expect(RoomEvent.find(long, limits: limits, since: .distantPast, dismissed: seen).count == 1)
+  // Crossing freezing always counts, however small the drop.
+  let near = RoomEvent.find(
+    hours(midnight, [(1.5, 50)]), limits: limits, since: .distantPast)
+  let frozen = hours(midnight, [(1.5, 50), (-0.4, 50)])
+  #expect(
+    RoomEvent.find(frozen, limits: limits, since: .distantPast, dismissed: near).map(\.kind)
+      == [.cold])
   // Nine damp days still count, although they began more than a week ago.
   let week = midnight.addingTimeInterval(2 * 86400)
   let wet = hours(midnight, Array(repeating: (15, 70), count: 9 * 24))
@@ -231,6 +238,25 @@ private func hours(_ start: Date, _ values: [(Double, Int)?]) -> [HourSummary] {
   let kept = try Backup.read(JSONSerialization.data(withJSONObject: wrong), now: midnight)
   #expect(kept.rooms[0].history.count == 1 && kept.rooms[0].latest == kept.rooms[0].history[0])
   #expect(kept.history[0].hours.count == 1)
+  // Live readings are heard straight after a restore, whatever the clock had said,
+  // and an edited battery count can't overflow.
+  list[0]["latest"] = reading.merging(["time": midnight.timeIntervalSinceReferenceDate + 82800]) {
+    $1
+  }
+  list[0]["battery"] = ["level": "Good", "since": 0, "candidate": "Low", "count": Int.max]
+  wrong["rooms"] = list
+  var heard = try Backup.read(
+    JSONSerialization.data(withJSONObject: wrong), now: midnight
+  ).rooms[0]
+  let live = Sample(
+    time: midnight.addingTimeInterval(60), celsius: 15, humidity: 50, battery: "Low")
+  heard.receive(live)
+  #expect(heard.latest == live && heard.battery?.level == "Good")
+  let event: [String: Any] = [
+    "kind": "cold", "start": 0, "end": 3600, "hours": Int.max, "extreme": 1,
+  ]
+  #expect(try refuses { $0["dismissed"] = [event] })
+  #expect(try !refuses { $0["dismissed"] = [event.merging(["hours": 1]) { $1 }] })
   // Reminders turned off stay off.
   var quiet = Room(id: room.id, name: "TP350S", sample: sample(midnight, 15, 50))
   quiet.remindAfterDays = 0

@@ -25,7 +25,8 @@ public struct Backup: Codable, Sendable {
   /// launch once saved. Only drops what is dated in the future, since a phone's
   /// clock can be wrong for a while.
   public static func read(_ data: Data, now: Date = .now) throws -> Backup {
-    let limit = now.addingTimeInterval(86400)
+    // A later latest reading would make the room ignore live ones until then.
+    let limit = now.addingTimeInterval(300)
     guard let backup = try? JSONDecoder().decode(Backup.self, from: data), backup.version == 1,
       backup.history.allSatisfy({
         $0.hours.allSatisfy { $0.isPlausible && (0...10_000_000).contains($0.hour) }
@@ -102,6 +103,7 @@ extension Room {
     latest.isPlausible && history.allSatisfy(\.isPlausible)
       && (remindAfterDays.map { (0...365).contains($0) } ?? true)
       && (limits?.isPlausible ?? true)
+      && (dismissed ?? []).allSatisfy { (0...10_000_000).contains($0.hours) }
   }
 }
 
