@@ -20,7 +20,7 @@ Dewpoint records nearby supported sensors while open, saving roughly one sample 
 
 ## Download a day of history (experimental)
 
-Similar models use different protocols even when their live broadcasts match. This build implements two. On a TP350S, live readings work and Classic returns only live readings, as documented for the TP357S. S-series has not been confirmed on hardware yet.
+Similar models use different protocols even when their live broadcasts match. This build implements two. On a TP350S, live readings work and Classic returns only live readings, as documented for the TP357S. S-series downloads work on the same TP350S, checked with about an hour of history. A full 24 hours has not been checked yet.
 
 1. Keep the official app closed. Select your own sensor by name and identifier, check the LCD against the live reading, and keep the phone awake near the sensor.
 2. Under Settings > Sensor history, Dewpoint picks S-series for models ending in S and Classic for others. Tap Download last 24 hours and confirm. S-series sets the sensor's clock to local time, then requests up to 1,440 records. Responses must pass framing, length and checksum checks. Cancel or discard cannot undo a clock update. Classic sends the daily query without a clock command. It expects 288 numbered packets of five readings each. A partial response will time out after 45 seconds.
