@@ -290,7 +290,8 @@ private func hours(_ start: Date, _ values: [(Double, Int)?]) -> [HourSummary] {
     (0..<10).map { sample(midnight.addingTimeInterval(Double($0 * 60)), 15, 50) }, from: midnight,
     bucket: 60)
   #expect(
-    Trend.nearest(points, to: midnight.addingTimeInterval(200), within: 60)?.time
+    Trend.nearest(points, at: \.time, to: midnight.addingTimeInterval(200), within: 60)?.time
       == midnight.addingTimeInterval(180))
-  #expect(Trend.nearest(points, to: midnight.addingTimeInterval(5000), within: 60) == nil)
+  #expect(
+    Trend.nearest(points, at: \.time, to: midnight.addingTimeInterval(5000), within: 60) == nil)
 }

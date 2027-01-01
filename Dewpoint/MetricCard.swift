@@ -67,6 +67,16 @@ enum Period: Int, CaseIterable {
   /// Longer periods use the permanent hourly history instead of minute readings.
   var usesArchive: Bool { rawValue > 24 }
 
+  /// Seconds averaged into one point of a line. Long enough to settle the sensor
+  /// flickering between two neighboring values.
+  var bucket: TimeInterval {
+    switch self {
+    case .hour: 180
+    case .sixHours: 600
+    default: 1200
+    }
+  }
+
   /// The calendar unit each bar covers, for periods drawn as low-to-high bars.
   var barUnit: Calendar.Component? {
     switch self {
@@ -93,28 +103,45 @@ struct MetricCard: View {
   let metric: Metric
   let fahrenheit: Bool
   let period: Period
+  /// Where a finger is resting on the chart.
+  @State var touched: Date?
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      let header =
-        typeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-        : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
-      header {
-        Text(metric.title).font(.headline)
-        if !typeSize.isAccessibilitySize { Spacer() }
-        TimelineView(.everyMinute) { clock in range(at: clock.date) }
+    TimelineView(.everyMinute) { clock in
+      let chart = TrendChart(
+        history: period.usesArchive ? [] : room.history,
+        archive: period.usesArchive ? archive : [],
+        metric: metric, fahrenheit: fahrenheit, period: period, end: clock.date,
+        touched: $touched)
+      VStack(alignment: .leading, spacing: 10) {
+        let header =
+          typeSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+          : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        header {
+          Text(metric.title).font(.headline)
+          if !typeSize.isAccessibilitySize { Spacer() }
+          // Shown up here, a touched value is never under the finger or over the line.
+          Group {
+            if let reading = chart.reading {
+              // One text, so that both parts shrink together.
+              Text(
+                "\(reading.label)  \(Text(reading.value).fontWeight(.semibold).foregroundStyle(metric.color))"
+              )
+            } else {
+              range(at: clock.date)
+            }
+          }
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+          .monospacedDigit()
+          .lineLimit(1)
+          .minimumScaleFactor(0.55)
+          .accessibilityElement(children: .combine)
+        }
+        chart.equatable().frame(minHeight: 112, maxHeight: .infinity)
       }
-      TimelineView(.everyMinute) { clock in
-        TrendChart(
-          history: period.usesArchive ? [] : room.history,
-          archive: period.usesArchive ? archive : [],
-          metric: metric, fahrenheit: fahrenheit, period: period, end: clock.date
-        )
-        .equatable()
-      }
-      .frame(minHeight: 112, maxHeight: .infinity)
     }
     .cardStyle()
   }
@@ -125,12 +152,6 @@ struct MetricCard: View {
         Text("Low \(Text(metric.text(low) + metric.unit(fahrenheit)).foregroundStyle(.primary))")
         Text("High \(Text(metric.text(high) + metric.unit(fahrenheit)).foregroundStyle(.primary))")
       }
-      .font(.subheadline)
-      .foregroundStyle(.secondary)
-      .monospacedDigit()
-      .lineLimit(1)
-      .minimumScaleFactor(0.7)
-      .accessibilityElement(children: .combine)
     }
   }
 
@@ -163,12 +184,56 @@ struct TrendChart: View, Equatable {
   let fahrenheit: Bool
   let period: Period
   let end: Date
-  /// Where a finger is resting on the chart.
-  @State var touched: Date?
+  @Binding var touched: Date?
+
+  /// What a touch points at.
+  struct Reading {
+    let date: Date
+    let label: String
+    let value: String
+  }
 
   static func == (a: Self, b: Self) -> Bool {
     a.history == b.history && a.archive == b.archive && a.metric == b.metric
       && a.fahrenheit == b.fahrenheit && a.period == b.period && a.end == b.end
+      && a.touched == b.touched
+  }
+
+  /// The sensor's own reading nearest the finger, or the average or range that the
+  /// longer periods show.
+  var reading: Reading? {
+    guard let touched else { return nil }
+    let unit = metric.unit(fahrenheit)
+    let start = period.start(endingAt: end)
+    if let bar = period.barUnit {
+      let ranges = Trend.ranges(archive, from: start, by: bar, calendar: .current)
+      guard let point = ranges.last(where: { $0.start <= touched }),
+        let span = Calendar.current.dateInterval(of: bar, for: point.start), touched < span.end
+      else { return nil }
+      let range = metric.range(point, fahrenheit)
+      return Reading(
+        date: point.start,
+        label: (bar == .day ? "" : "Week of ")
+          + point.start.formatted(.dateTime.month(.abbreviated).day()),
+        value: "\(metric.text(range.low)) to \(metric.text(range.high))\(unit)")
+    }
+    let reach = end.timeIntervalSince(start) / 24
+    if period.usesArchive {
+      return Trend.nearest(
+        Trend.points(archive, from: start), at: \.time, to: touched, within: reach
+      ).map {
+        Reading(
+          date: $0.time, label: $0.time.formatted(.dateTime.weekday(.abbreviated).hour()),
+          value: metric.text(metric.value($0, fahrenheit)) + unit)
+      }
+    }
+    return Trend.nearest(
+      history.filter { $0.time >= start }, at: \.time, to: touched, within: reach
+    ).map {
+      Reading(
+        date: $0.time, label: $0.time.formatted(.dateTime.hour().minute()),
+        value: metric.text(metric.value($0, fahrenheit)) + unit)
+    }
   }
 
   var body: some View {
@@ -179,11 +244,10 @@ struct TrendChart: View, Equatable {
           Trend.ranges(archive, from: start, by: unit, calendar: .current), unit: unit,
           start: start)
       } else {
-        // About 300 points at most, whichever period is showing.
         line(
           period.usesArchive
             ? Trend.points(archive, from: start)
-            : Trend.points(history, from: start, bucket: period == .day ? 300 : 60),
+            : Trend.points(history, from: start, bucket: period.bucket),
           start: start)
       }
     }
@@ -192,8 +256,7 @@ struct TrendChart: View, Equatable {
     .chartLegend(.hidden)
     .chartXAxis {
       AxisMarks(values: axisDates(from: start)) {
-        AxisGridLine().foregroundStyle(.quaternary)
-        AxisValueLabel(format: axisFormat)
+        AxisValueLabel(format: axisFormat, anchor: .top)
       }
     }
     .chartYAxis {
@@ -214,8 +277,13 @@ struct TrendChart: View, Equatable {
         run[run.count - 1].time.timeIntervalSince(run[0].time) >= end.timeIntervalSince(start) / 4
       }.keys)
     let scale = domain(low: values.min(), high: values.max())
-    let reach = end.timeIntervalSince(start) / 24
+    let reading = reading
     return Chart {
+      if let reading {
+        RuleMark(x: .value("Time", reading.date))
+          .lineStyle(StrokeStyle(lineWidth: 1))
+          .foregroundStyle(Color.primary.opacity(0.35))
+      }
       ForEach(points) { point in
         let y = metric.value(point, fahrenheit)
         if segments[point.segment]?.count == 1 {
@@ -227,27 +295,27 @@ struct TrendChart: View, Equatable {
               x: .value("Time", point.time), yStart: .value("Base", scale.lowerBound),
               yEnd: .value(metric.title, y), series: .value("Segment", point.segment)
             )
+            .interpolationMethod(.monotone)
             .foregroundStyle(
               LinearGradient(
-                colors: [metric.color.opacity(0.28), metric.color.opacity(0)],
+                colors: [metric.color.opacity(0.18), metric.color.opacity(0)],
                 startPoint: .top, endPoint: .bottom))
           }
           LineMark(
             x: .value("Time", point.time), y: .value(metric.title, y),
             series: .value("Segment", point.segment)
           )
+          .interpolationMethod(.monotone)
           .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
         }
       }
-      if let touched, let point = Trend.nearest(points, to: touched, within: reach) {
-        PointMark(
-          x: .value("Time", point.time), y: .value(metric.title, metric.value(point, fahrenheit)))
-        marker(
-          at: point.time,
-          time: point.time.formatted(
-            period.usesArchive
-              ? .dateTime.weekday(.abbreviated).hour() : .dateTime.hour().minute()),
-          value: metric.text(metric.value(point, fahrenheit)) + metric.unit(fahrenheit))
+      if let reading,
+        let level = Trend.level(of: points, at: reading.date, { metric.value($0, fahrenheit) })
+      {
+        PointMark(x: .value("Time", reading.date), y: .value(metric.title, level))
+          .symbol {
+            Circle().fill(metric.color).stroke(.white, lineWidth: 2).frame(width: 11, height: 11)
+          }
       }
     }
     // The newest reading can be up to a minute later than this clock tick, and
@@ -264,6 +332,7 @@ struct TrendChart: View, Equatable {
     // Keeps a day with a single value visible.
     let minimum = (domain.upperBound - domain.lowerBound) * 0.015
     let finish = Calendar.current.dateInterval(of: unit, for: end)?.end ?? end
+    let reading = reading
     return Chart {
       ForEach(ranges) { point in
         let range = metric.range(point, fahrenheit)
@@ -274,43 +343,15 @@ struct TrendChart: View, Equatable {
           width: .ratio(0.65)
         )
         .clipShape(.capsule)
+        .opacity(reading == nil || reading?.date == point.start ? 1 : 0.35)
         .accessibilityLabel(point.start.formatted(date: .abbreviated, time: .omitted))
         .accessibilityValue(
           "\(metric.text(range.low)) to \(metric.text(range.high))\(metric.unit(fahrenheit))")
-      }
-      if let touched, let point = ranges.last(where: { $0.start <= touched }),
-        let span = Calendar.current.dateInterval(of: unit, for: point.start), touched < span.end
-      {
-        let range = metric.range(point, fahrenheit)
-        marker(
-          at: span.start.addingTimeInterval(span.duration / 2),
-          time: (unit == .day ? "" : "Week of ")
-            + point.start.formatted(.dateTime.month(.abbreviated).day()),
-          value: "\(metric.text(range.low)) to \(metric.text(range.high))\(metric.unit(fahrenheit))"
-        )
       }
     }
     .chartXScale(domain: start...finish)
     .chartYScale(domain: domain)
     .overlay { if ranges.count < 2 { emptyNote } }
-  }
-
-  /// A line under the finger, with the exact value.
-  private func marker(at date: Date, time: String, value: String) -> some ChartContent {
-    RuleMark(x: .value("Time", date))
-      .lineStyle(StrokeStyle(lineWidth: 1.5))
-      .foregroundStyle(Color.primary.opacity(0.7))
-      .annotation(
-        position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
-      ) {
-        VStack(spacing: 0) {
-          Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-          Text(time).font(.caption2).foregroundStyle(Color.secondary)
-        }
-        .monospacedDigit()
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(.regularMaterial, in: .rect(cornerRadius: 8))
-      }
   }
 
   private var emptyNote: some View {

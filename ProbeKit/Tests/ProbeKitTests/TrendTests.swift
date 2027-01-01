@@ -38,3 +38,17 @@ private func sample(_ minute: Double, _ humidity: Int, _ celsius: Double = 20) -
   #expect(Trend.domain(low: 47, high: 47, minimumSpan: 10) == 42...52)
   #expect(Trend.domain(low: 30, high: 50, minimumSpan: 10) == 28...52)
 }
+
+@Test func trendLevelFollowsTheLine() {
+  let start = Date(timeIntervalSince1970: 0)
+  let points = Trend.points(
+    [sample(0, 40), sample(10, 50), sample(30, 60)], from: start, bucket: 60, gap: 900)
+  func level(_ minute: Double) -> Double? {
+    Trend.level(of: points, at: start.addingTimeInterval(minute * 60)) { $0.humidity }
+  }
+  #expect(level(5) == 45)
+  // The line breaks between 10 and 30, so the closer side counts.
+  #expect(level(12) == 50 && level(28) == 60)
+  #expect(level(-5) == 40 && level(40) == 60)
+  #expect(Trend.level(of: [], at: start) { $0.humidity } == nil)
+}

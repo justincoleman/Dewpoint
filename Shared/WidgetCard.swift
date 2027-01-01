@@ -59,6 +59,7 @@ struct ChartWidgetCard: View {
             x: .value("Time", point.time), y: .value(title, value(point)),
             series: .value("Segment", point.segment)
           )
+          .interpolationMethod(.monotone)
           .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
           .foregroundStyle(color)
         }

@@ -43,13 +43,27 @@ public enum Trend {
     return points
   }
 
-  /// The point closest to a touch, if there is one within reach.
-  public static func nearest(_ points: [TrendPoint], to date: Date, within reach: TimeInterval)
-    -> TrendPoint?
-  {
-    points.min {
-      abs($0.time.timeIntervalSince(date)) < abs($1.time.timeIntervalSince(date))
-    }.flatMap { abs($0.time.timeIntervalSince(date)) <= reach ? $0 : nil }
+  /// The reading closest to a touch, if there is one within reach.
+  public static func nearest<T>(
+    _ items: [T], at time: KeyPath<T, Date>, to date: Date, within reach: TimeInterval
+  ) -> T? {
+    func distance(_ item: T) -> TimeInterval { abs(item[keyPath: time].timeIntervalSince(date)) }
+    return items.min { distance($0) < distance($1) }.flatMap { distance($0) <= reach ? $0 : nil }
+  }
+
+  /// How high the plotted line is at a date. Past an end or inside a gap, it's the
+  /// closest point.
+  public static func level(
+    of points: [TrendPoint], at date: Date, _ value: (TrendPoint) -> Double
+  ) -> Double? {
+    guard let next = points.firstIndex(where: { $0.time >= date }) else {
+      return points.last.map(value)
+    }
+    guard next > 0 else { return value(points[0]) }
+    let (a, b) = (points[next - 1], points[next])
+    let share = date.timeIntervalSince(a.time) / b.time.timeIntervalSince(a.time)
+    guard a.segment == b.segment else { return value(share < 0.5 ? a : b) }
+    return value(a) + (value(b) - value(a)) * share
   }
 
   /// A padded axis range at least `minimumSpan` wide, so small changes stay small.
