@@ -125,10 +125,12 @@ struct MetricCard: View {
           // Shown up here, a touched value is never under the finger or over the line.
           Group {
             if let reading = chart.reading {
-              // One text, so that both parts shrink together.
-              Text(
-                "\(reading.label)  \(Text(reading.value).fontWeight(.semibold).foregroundStyle(metric.color))"
-              )
+              let value = Text(reading.value).fontWeight(.semibold).foregroundStyle(metric.color)
+              ViewThatFits(in: .horizontal) {
+                Text("\(reading.label)  \(value)")
+                Text("\(reading.label)  \(value)").font(.footnote)
+                value
+              }
             } else {
               range(at: clock.date)
             }
@@ -137,7 +139,7 @@ struct MetricCard: View {
           .foregroundStyle(.secondary)
           .monospacedDigit()
           .lineLimit(1)
-          .minimumScaleFactor(0.55)
+          .minimumScaleFactor(0.7)
           .accessibilityElement(children: .combine)
         }
         chart.equatable().frame(minHeight: 112, maxHeight: .infinity)
@@ -148,9 +150,13 @@ struct MetricCard: View {
 
   @ViewBuilder private func range(at now: Date) -> some View {
     if let (low, high) = extremes(from: period.start(endingAt: now)) {
-      HStack(spacing: 10) {
-        Text("Low \(Text(metric.text(low) + metric.unit(fahrenheit)).foregroundStyle(.primary))")
-        Text("High \(Text(metric.text(high) + metric.unit(fahrenheit)).foregroundStyle(.primary))")
+      let unit = metric.unit(fahrenheit)
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 10) {
+          Text("Low \(Text(metric.text(low) + unit).foregroundStyle(.primary))")
+          Text("High \(Text(metric.text(high) + unit).foregroundStyle(.primary))")
+        }
+        Text("\(metric.text(low))–\(metric.text(high))\(unit)").foregroundStyle(.primary)
       }
     }
   }
@@ -213,9 +219,11 @@ struct TrendChart: View, Equatable {
       let range = metric.range(point, fahrenheit)
       return Reading(
         date: point.start,
-        label: (bar == .day ? "" : "Week of ")
-          + point.start.formatted(.dateTime.month(.abbreviated).day()),
-        value: "\(metric.text(range.low)) to \(metric.text(range.high))\(unit)")
+        label: bar == .day
+          ? point.start.formatted(.dateTime.month(.abbreviated).day())
+          : (point.start..<span.end.addingTimeInterval(-1))
+            .formatted(.interval.month(.abbreviated).day()),
+        value: "\(metric.text(range.low))–\(metric.text(range.high))\(unit)")
     }
     let reach = end.timeIntervalSince(start) / 24
     if period.usesArchive {
