@@ -51,8 +51,10 @@ public struct Room: Identifiable, Codable, Sendable {
   /// When the sensor's stored readings were last added.
   public var filledThrough: Date?
   public private(set) var battery: BatteryRecord?
-  /// Days without a live reading before a reminder. Nil means no reminders at all.
+  /// Days without a live reading before a reminder. Zero means the person turned
+  /// them off, and nil that they never chose.
   public var remindAfterDays: Int?
+  public var reminds: Bool { (remindAfterDays ?? 0) > 0 }
   /// When batteries were replaced, oldest first.
   public private(set) var batteryChanges: [Date]?
   public var limits: AlertLimits?
@@ -82,6 +84,25 @@ public struct Room: Identifiable, Codable, Sendable {
     guard !changes.contains(where: { abs($0.timeIntervalSince(date)) < 86400 }) else { return }
     changes.append(date)
     batteryChanges = changes.sorted()
+  }
+
+  /// Drops anything dated after `limit`, such as readings saved while the phone's
+  /// clock was wrong, and a half-finished battery count.
+  mutating func dropFuture(after limit: Date) {
+    history.removeAll { $0.time > limit }
+    if latest.time > limit {
+      latest =
+        history.last
+        ?? Sample(
+          time: limit.addingTimeInterval(-86400), celsius: latest.celsius,
+          humidity: latest.humidity, battery: latest.battery)
+    }
+    batteryChanges?.removeAll { $0 > limit }
+    if let filledThrough, filledThrough > limit { self.filledThrough = nil }
+    battery = battery.flatMap {
+      $0.since > limit ? nil : BatteryRecord(level: $0.level, since: $0.since)
+    }
+    dismissed?.removeAll { $0.end > limit }
   }
 
   public mutating func dismiss(_ events: [RoomEvent]) {

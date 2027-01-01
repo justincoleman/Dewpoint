@@ -21,17 +21,33 @@ public struct Backup: Codable, Sendable {
     public var errorDescription: String? { "This isn’t a Dewpoint backup this version can read." }
   }
 
-  /// Checks every value first. A bad one that reached the saved files would be
-  /// read again at every launch.
+  /// Refuses a file with impossible values, which would be read again at every
+  /// launch once saved. Only drops what is dated in the future, since a phone's
+  /// clock can be wrong for a while.
   public static func read(_ data: Data, now: Date = .now) throws -> Backup {
-    let latest = now.addingTimeInterval(86400)
+    let limit = now.addingTimeInterval(86400)
     guard let backup = try? JSONDecoder().decode(Backup.self, from: data), backup.version == 1,
       backup.history.allSatisfy({
-        $0.hours.allSatisfy { $0.isPlausible && $0.hour >= 0 && $0.time <= latest }
+        $0.hours.allSatisfy { $0.isPlausible && (0...10_000_000).contains($0.hour) }
       }),
-      backup.rooms.allSatisfy({ $0.isPlausible(before: latest) })
+      backup.rooms.allSatisfy(\.isPlausible)
     else { throw Problem.unsupported }
-    return backup
+    return Backup(
+      version: 1,
+      rooms: backup.rooms.map { room in
+        var room = room
+        room.dropFuture(after: limit)
+        return room
+      },
+      history: backup.history.map { history in
+        History(id: history.id, hours: history.hours.filter { $0.time <= limit })
+      })
+  }
+
+  private init(version: Int, rooms: [Room], history: [History]) {
+    self.version = version
+    self.rooms = rooms
+    self.history = history
   }
 
   /// Hourly history as a spreadsheet, in the units the sensors use.
@@ -75,25 +91,23 @@ extension Room {
 }
 
 extension Sample {
-  fileprivate func isPlausible(before latest: Date) -> Bool {
+  fileprivate var isPlausible: Bool {
     (-50...100).contains(celsius) && (0...100).contains(humidity)
-      && time.timeIntervalSince1970 >= 0 && time <= latest
+      && time.timeIntervalSince1970 >= 0
   }
 }
 
 extension Room {
-  fileprivate func isPlausible(before latest: Date) -> Bool {
-    let dates = (batteryChanges ?? []) + [filledThrough, battery?.since].compactMap { $0 }
-    return self.latest.isPlausible(before: latest)
-      && history.allSatisfy { $0.isPlausible(before: latest) }
-      && dates.allSatisfy { $0.timeIntervalSince1970 >= 0 && $0 <= latest }
-      && (remindAfterDays.map { (1...365).contains($0) } ?? true)
+  fileprivate var isPlausible: Bool {
+    latest.isPlausible && history.allSatisfy(\.isPlausible)
+      && (remindAfterDays.map { (0...365).contains($0) } ?? true)
       && (limits?.isPlausible ?? true)
   }
 }
 
 extension AlertLimits {
   fileprivate var isPlausible: Bool {
-    (0...100).contains(dampAbove) && (0...100).contains(dryBelow) && (-50...100).contains(coldBelow)
+    (0...100).contains(dampAbove) && (0...100).contains(dryBelow)
+      && (-50...100).contains(coldBelow)
   }
 }

@@ -23,7 +23,7 @@ final class Reminders {
   /// Called for every live reading, but reschedules at most once a minute unless forced.
   func update(_ room: Room, force: Bool = false) {
     if !force {
-      guard room.remindAfterDays != nil else { return }
+      guard room.reminds else { return }
       if let last = updated[room.id], Date().timeIntervalSince(last) < 60 { return }
     }
     updated[room.id] = .now

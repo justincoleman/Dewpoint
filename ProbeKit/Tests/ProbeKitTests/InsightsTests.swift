@@ -92,7 +92,7 @@ private func hours(_ start: Date, _ values: [(Double, Int)?]) -> [HourSummary] {
   #expect(events[0].start == midnight.addingTimeInterval(3600))
   // Seen once, it doesn't come back while it continues.
   let longer = hours(
-    midnight, [(15, 55), (15, 62), (15, 58), (15, 64), (15, 57), (15, 63), (15, 70)])
+    midnight, [(15, 55), (15, 62), (15, 58), (15, 64), (15, 57), (15, 63), (15, 68)])
   #expect(RoomEvent.find(longer, limits: limits, since: .distantPast, dismissed: events).isEmpty)
   // Another kind, or the same kind much later, does.
   let later = hours(
@@ -101,6 +101,16 @@ private func hours(_ start: Date, _ values: [(Double, Int)?]) -> [HourSummary] {
   #expect(
     RoomEvent.find(later, limits: limits, since: .distantPast, dismissed: events).map(\.kind)
       .contains(.damp))
+  // Much worse than what was dismissed, it's shown again.
+  let chill = hours(midnight, [(3.8, 50)])
+  let seen = RoomEvent.find(chill, limits: limits, since: .distantPast)
+  let freeze = hours(midnight, [(3.8, 50), (2.9, 50), (1.5, 50)])
+  #expect(seen.map(\.kind) == [.cold])
+  #expect(
+    RoomEvent.find(freeze, limits: limits, since: .distantPast, dismissed: seen).map(\.extreme)
+      == [1.5])
+  let long = hours(midnight, Array(repeating: (3.8, 50), count: 25))
+  #expect(RoomEvent.find(long, limits: limits, since: .distantPast, dismissed: seen).count == 1)
   // Nine damp days still count, although they began more than a week ago.
   let week = midnight.addingTimeInterval(2 * 86400)
   let wet = hours(midnight, Array(repeating: (15, 70), count: 9 * 24))
@@ -210,8 +220,24 @@ private func hours(_ start: Date, _ values: [(Double, Int)?]) -> [HourSummary] {
   #expect(try !refuses { $0["latest"] = reading })
   #expect(try refuses { $0["latest"] = reading.merging(["celsius": 1e300]) { $1 } })
   #expect(try refuses { $0["history"] = [reading.merging(["humidity": 250]) { $1 }] })
-  #expect(try refuses { $0["latest"] = reading.merging(["time": 9e9]) { $1 } })
   #expect(try refuses { $0["remindAfterDays"] = Int.max })
+
+  // A reading saved while the clock was wrong is dropped, and the rest kept.
+  var wrong = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+  var list = wrong["rooms"] as! [[String: Any]]
+  list[0]["latest"] = reading.merging(["time": 9e9]) { $1 }
+  list[0]["history"] = [reading, reading.merging(["time": 9e9]) { $1 }]
+  wrong["rooms"] = list
+  let kept = try Backup.read(JSONSerialization.data(withJSONObject: wrong), now: midnight)
+  #expect(kept.rooms[0].history.count == 1 && kept.rooms[0].latest == kept.rooms[0].history[0])
+  #expect(kept.history[0].hours.count == 1)
+  // Reminders turned off stay off.
+  var quiet = Room(id: room.id, name: "TP350S", sample: sample(midnight, 15, 50))
+  quiet.remindAfterDays = 0
+  var loud = quiet
+  loud.remindAfterDays = 3
+  quiet.merge(loud, now: midnight)
+  #expect(!quiet.reminds && loud.reminds)
 
   try archive.remove(room.id)
   #expect(archive.rooms[room.id] == nil)

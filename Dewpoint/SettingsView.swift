@@ -20,7 +20,7 @@ struct SettingsView: View {
             Picker(
               "Remind me",
               selection: Binding(
-                get: { room.remindAfterDays },
+                get: { room.reminds ? room.remindAfterDays : nil },
                 set: { days in Task { await monitor.setReminder(days: days, for: room.id) } })
             ) {
               Text("Off").tag(Int?.none)
@@ -29,7 +29,7 @@ struct SettingsView: View {
               Text("After 1 week").tag(Int?.some(7))
             }
             .disabled(monitor.previewMode)
-            if room.remindAfterDays != nil, let next = monitor.reminders.next[room.id] {
+            if room.reminds, let next = monitor.reminders.next[room.id] {
               LabeledContent(
                 "If nothing is heard", value: next.formatted(date: .abbreviated, time: .shortened))
             }
@@ -161,6 +161,8 @@ private struct RoomNameField: View {
     TextField("Room name", text: $name, prompt: Text(room.name))
       .submitLabel(.done)
       .onSubmit { monitor.rename(room.id, to: name) }
+      // Restoring a backup can name the room while this is open.
+      .onChange(of: room.alias) { name = room.alias }
       .onDisappear { monitor.rename(room.id, to: name) }
   }
 }

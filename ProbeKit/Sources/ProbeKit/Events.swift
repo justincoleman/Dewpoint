@@ -32,6 +32,19 @@ public struct RoomEvent: Codable, Equatable, Identifiable, Sendable {
       && seen.start.timeIntervalSince(end) <= reach
   }
 
+  /// Whether it has become worth showing again: clearly worse, or a day longer and
+  /// twice as long.
+  func outgrew(_ seen: RoomEvent) -> Bool {
+    let worse: Bool
+    switch kind {
+    case .damp, .jump: worse = extreme >= seen.extreme + 5
+    case .dry: worse = extreme <= seen.extreme - 5
+    case .cold: worse = extreme <= seen.extreme - 2
+    case .drop: worse = extreme >= seen.extreme + 2
+    }
+    return worse || hours >= max(seen.hours + 24, seen.hours * 2)
+  }
+
   /// Finds events still going on after `since` that weren't dismissed, oldest first. Works from hourly
   /// averages with at least ten readings, so a brief spike isn't an event.
   public static func find(
@@ -77,7 +90,7 @@ public struct RoomEvent: Codable, Equatable, Identifiable, Sendable {
       previous = hour
     }
     return events.filter { event in
-      event.end >= since && !dismissed.contains { event.continues($0) }
+      event.end >= since && !dismissed.contains { event.continues($0) && !event.outgrew($0) }
     }.sorted { $0.start < $1.start }
   }
 }

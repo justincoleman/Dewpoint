@@ -242,7 +242,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     if selected == nil { selected = rooms.first?.id }
     save(force: true)
     // A reinstalled app has to ask for notifications again.
-    let reminding = rooms.filter { $0.remindAfterDays != nil }
+    let reminding = rooms.filter(\.reminds)
     if !reminding.isEmpty {
       Task {
         if await reminders.allow() { for room in reminding { reminders.update(room, force: true) } }
@@ -255,7 +255,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     guard !previewMode else { return }
     if days != nil { guard await reminders.allow() else { return } }
     guard let index = rooms.firstIndex(where: { $0.id == id }) else { return }
-    rooms[index].remindAfterDays = days
+    rooms[index].remindAfterDays = days ?? 0
     save(force: true)
     reminders.update(rooms[index], force: true)
   }
@@ -323,7 +323,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     guard alias != rooms[index].alias else { return }
     rooms[index].alias = alias
     save(force: true)
-    if rooms[index].remindAfterDays != nil { reminders.update(rooms[index], force: true) }
+    if rooms[index].reminds { reminders.update(rooms[index], force: true) }
   }
 
   func save(force: Bool = false) {
