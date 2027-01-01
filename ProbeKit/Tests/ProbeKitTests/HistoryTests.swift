@@ -66,6 +66,19 @@ private let framed: [UInt8] = [204, 204, 1, 7, 0, 0, 0, 200, 0, 55, 206, 255, 80
   #expect(result?.last?.celsius == 22)
 }
 
+@Test func liveReadingDuringSTransfer() throws {
+  var d = DayTransfer(mode: .seriesS, requestTime: date)
+  #expect(try d.accept(Array(framed.prefix(9))) == nil)
+  #expect(try d.accept([0xc2, 0, 0, 0xda, 0, 0x2c, 0x2c]) == nil)
+  #expect(try d.accept(Array(framed.dropFirst(9)))?.count == 2)
+}
+
+@Test func protocolForName() {
+  let names = ["TP350S", "TP357S (1A2B)", "tp350s", "TP357 (1A2S)", "TP350", ""]
+  #expect(names.map(HistoryMode.init(sensorName:))
+    == [.seriesS, .seriesS, .seriesS, .classic, .classic, .classic])
+}
+
 @Test func invalidPage() throws {
   var day = DayTransfer(mode: .classic, requestTime: date)
   let page: [UInt8] = [167, 1, 0, 0] + Array(repeating: 0, count: 15)

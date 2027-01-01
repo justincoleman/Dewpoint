@@ -12,7 +12,7 @@ A native iPhone reader for TempPro and ThermoPro Bluetooth hygrometers. Forked f
 
 ## Coverage and limitations
 
-The decoder targets TP350/S, TP357/S, TP358/S, TP359 and TP393. Captured fixtures cover TP357, TP357S, TP358, TP358S and TP393. TP350 and TP359 use synthetic tests and still need real device checks. No model has been tested end to end in this fork yet. See [Theengs TP350](https://decoder.theengs.io/devices/TP350.html) and [thermopro-ble](https://github.com/Bluetooth-Devices/thermopro-ble). Battery labels are coarse estimates.
+The decoder targets TP350/S, TP357/S, TP358/S, TP359 and TP393. Captured fixtures cover TP357, TP357S, TP358, TP358S and TP393. TP350 and TP359 use synthetic tests. Live readings work on a real TP350S; the other models have not been tested on hardware in this fork. See [Theengs TP350](https://decoder.theengs.io/devices/TP350.html) and [thermopro-ble](https://github.com/Bluetooth-Devices/thermopro-ble). Battery labels are coarse estimates.
 
 Core Bluetooth passes the full manufacturer record. Bytes 1–2 are signed little-endian tenths of °C, byte 3 is percent RH and the low two bits of byte 4 indicate battery state. The app ignores unsupported names, short records, unknown headers and invalid values. Diagnostics only show TP3 advertisements with manufacturer data.
 
@@ -20,11 +20,11 @@ Dewpoint records nearby supported sensors while open, saving roughly one sample 
 
 ## Download a day of history (experimental)
 
-The TP350 history protocol is unconfirmed. Similar models use different protocols even when their live broadcasts match. This build implements two candidates. No hardware verification has been performed.
+Similar models use different protocols even when their live broadcasts match. This build implements two. On a TP350S, live readings work and Classic returns only live readings, as documented for the TP357S. S-series has not been confirmed on hardware yet.
 
 1. Keep the official app closed. Select your own sensor by name and identifier, check the LCD against the live reading, and keep the phone awake near the sensor.
-2. Under Settings > Sensor history, try Classic first. Tap Download last 24 hours and confirm. This sends the daily query without a clock command. It expects 288 numbered packets of five readings each. A partial response will time out after 45 seconds.
-3. If Classic fails, expand Transfer diagnostics and save the trace before retrying. If you are comfortable updating the device clock, try S-series. It sets local time before requesting up to 1,440 records. Responses must pass framing, length and checksum checks. Cancel or discard cannot undo a clock update.
+2. Under Settings > Sensor history, Dewpoint picks S-series for models ending in S and Classic for others. Tap Download last 24 hours and confirm. S-series sets the sensor's clock to local time, then requests up to 1,440 records. Responses must pass framing, length and checksum checks. Cancel or discard cannot undo a clock update. Classic sends the daily query without a clock command. It expects 288 numbered packets of five readings each. A partial response will time out after 45 seconds.
+3. If a download fails, expand Transfer diagnostics and save the trace before trying the other protocol.
 4. Check the preview dates and newest values. Choose Fill gaps to save or discard to leave local history alone. Timestamps assume one sample per minute relative to request time. The newest sample on some firmware may be offset. Existing readings win within each UTC minute. The app uses a rolling 24-hour window and retains the live reading separately.
 5. Repeat immediately to verify duplicate handling, then reopen the app to check persistence. If neither option works, share the model, LCD reading and diagnostics for each attempt. Traces include the device name, service UUIDs and a limited sample of sensor bytes. No trace is sent automatically.
 

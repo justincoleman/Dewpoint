@@ -4,6 +4,13 @@ public enum HistoryMode: String, CaseIterable, Sendable {
   case classic = "Classic"
   case seriesS = "S-series"
 
+  /// The likely protocol for an advertised name, such as "TP350S" or "TP357 (1A2B)".
+  /// S models answer Classic with live readings only.
+  public init(sensorName: String) {
+    let model = sensorName.split(separator: " ").first ?? ""
+    self = model.uppercased().hasSuffix("S") ? .seriesS : .classic
+  }
+
   public func commands(at date: Date, zone: TimeZone = .current) -> [[UInt8]] {
     if self == .classic { return [[0xa7, 0, 0, 0, 0, 0x7a]] }
     var cal = Calendar(identifier: .gregorian)
@@ -76,6 +83,8 @@ public struct DayTransfer: Sendable {
       payload = (1...288).flatMap { pages[$0] ?? [] }
     case .seriesS:
       if stream.isEmpty && packet.first != 0xcc { return nil }
+      // The sensor keeps sending live readings between pieces of history.
+      if packet.count == 7 && packet.starts(with: [0xc2, 0, 0]) { return nil }
       if stream.isEmpty && packet.count >= 3 && packet[2] != 1 { return nil }
       guard stream.count + packet.count <= 4330 else { throw TransferError.invalid }
       stream += packet

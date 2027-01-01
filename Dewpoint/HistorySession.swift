@@ -35,7 +35,13 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
     manager = CBCentralManager(delegate: self, queue: .main)
     deadline = Task { [weak self] in
       do { try await Task.sleep(for: .seconds(45)) } catch { return }
-      self?.finish("Timed out. No data saved. Close other sensor apps and check the protocol.")
+      guard let self else { return }
+      let ignored = self.transfer?.progress == 0
+      let other = self.mode == .classic ? HistoryMode.seriesS : .classic
+      self.finish(
+        ignored
+          ? "No history came back, so nothing was saved. Try \(other.rawValue)."
+          : "Timed out. No data saved. Move closer, close other sensor apps and retry.")
     }
   }
 

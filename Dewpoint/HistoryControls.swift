@@ -46,10 +46,10 @@ struct HistoryControls: View {
       Text("Experimental")
     } footer: {
       Text(
-        "Try Classic first for TP350. S-series sets the sensor clock. Keep Dewpoint open. Times are estimated at one-minute intervals. Existing readings take priority."
+        "Use S-series for models ending in S, such as TP350S, and Classic for others. S-series sets the sensor clock. Keep Dewpoint open. Times are estimated at one-minute intervals. Existing readings take priority."
       )
     }
-    .onAppear { mode = room.name.uppercased().hasPrefix("TP357S") ? .seriesS : .classic }
+    .onAppear { mode = HistoryMode(sensorName: room.name) }
     .confirmationDialog(
       "Download from \(room.name) · \(String(room.id.uuidString.prefix(4)))?",
       isPresented: $confirm, titleVisibility: .visible
