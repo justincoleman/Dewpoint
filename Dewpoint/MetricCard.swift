@@ -198,22 +198,29 @@ struct TrendChart: View, Equatable {
 
   private func line(_ points: [TrendPoint], start: Date) -> some View {
     let values = points.map { metric.value($0, fahrenheit) }
-    let sizes = Dictionary(grouping: points, by: \.segment).mapValues(\.count)
+    let segments = Dictionary(grouping: points, by: \.segment)
+    // Shading under a short run of readings would look like a bar.
+    let shaded = Set(
+      segments.filter { _, run in
+        run[run.count - 1].time.timeIntervalSince(run[0].time) >= end.timeIntervalSince(start) / 4
+      }.keys)
     let scale = domain(low: values.min(), high: values.max())
     return Chart(points) { point in
       let y = metric.value(point, fahrenheit)
-      if sizes[point.segment] == 1 {
+      if segments[point.segment]?.count == 1 {
         PointMark(x: .value("Time", point.time), y: .value(metric.title, y))
           .symbolSize(24)
       } else {
-        AreaMark(
-          x: .value("Time", point.time), yStart: .value("Base", scale.lowerBound),
-          yEnd: .value(metric.title, y), series: .value("Segment", point.segment)
-        )
-        .foregroundStyle(
-          LinearGradient(
-            colors: [metric.color.opacity(0.28), metric.color.opacity(0)],
-            startPoint: .top, endPoint: .bottom))
+        if shaded.contains(point.segment) {
+          AreaMark(
+            x: .value("Time", point.time), yStart: .value("Base", scale.lowerBound),
+            yEnd: .value(metric.title, y), series: .value("Segment", point.segment)
+          )
+          .foregroundStyle(
+            LinearGradient(
+              colors: [metric.color.opacity(0.28), metric.color.opacity(0)],
+              startPoint: .top, endPoint: .bottom))
+        }
         LineMark(
           x: .value("Time", point.time), y: .value(metric.title, y),
           series: .value("Segment", point.segment)
