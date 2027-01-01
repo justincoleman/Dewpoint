@@ -19,6 +19,37 @@ struct SettingsView: View {
             LabeledContent("Sensor", value: room.name + " · " + room.id.uuidString.prefix(4))
           }
         }
+        if let room = monitor.room {
+          Section {
+            Picker(
+              "Remind me",
+              selection: Binding(
+                get: { room.remindAfterDays },
+                set: { days in Task { await monitor.setReminder(days: days, for: room.id) } })
+            ) {
+              Text("Off").tag(Int?.none)
+              Text("After 1 day").tag(Int?.some(1))
+              Text("After 3 days").tag(Int?.some(3))
+              Text("After 1 week").tag(Int?.some(7))
+            }
+            .disabled(monitor.previewMode)
+            if room.remindAfterDays != nil, let next = monitor.reminders.next[room.id] {
+              LabeledContent(
+                "If nothing is heard", value: next.formatted(date: .abbreviated, time: .shortened))
+            }
+            if monitor.reminders.denied {
+              Text("Allow notifications for Dewpoint in the Settings app.")
+                .foregroundStyle(.orange)
+            }
+          } header: {
+            Text("Battery reminders")
+          } footer: {
+            Text(
+              "Dewpoint can only check the battery while it’s open near the sensor. You get a reminder when it hasn’t heard the sensor for this long, and every evening once the battery is low."
+            )
+          }
+          .task(id: room.id) { await monitor.reminders.refresh(room) }
+        }
         Section {
           Picker("Temperature", selection: $monitor.fahrenheit) {
             Text("°F").tag(true)

@@ -46,20 +46,31 @@ public struct Room: Identifiable, Codable, Sendable {
   public private(set) var latest: Sample
   public private(set) var history: [Sample]
   /// Set by the person for their own sensor, because filling sets its clock.
-  /// Both are optional so that files saved by earlier versions still load.
+  /// This and the properties below are optional so that older files still load.
   public var autoFill: Bool?
   /// When the sensor's stored readings were last added.
   public var filledThrough: Date?
+  public private(set) var battery: BatteryRecord?
+  /// Days without a live reading before a reminder. Nil means no reminders at all.
+  public var remindAfterDays: Int?
   public init(id: UUID, name: String, sample: Sample) {
     self.id = id
     self.name = name
     latest = sample
     history = [sample]
+    hearBattery(sample)
+  }
+
+  private mutating func hearBattery(_ value: Sample) {
+    var record = battery ?? BatteryRecord(level: "Good", since: value.time)
+    record.hear(value.battery, at: value.time)
+    battery = record
   }
 
   public mutating func receive(_ value: Sample) {
     guard value.time >= latest.time else { return }
     latest = value
+    hearBattery(value)
     if let last = history.last, value.time.timeIntervalSince(last.time) < 60 { return }
     history.removeAll { value.time.timeIntervalSince($0.time) > 86400 }
     history.append(value)
@@ -70,11 +81,14 @@ public struct Snapshot: Codable, Sendable {
   public let title: String
   public let reading: Sample
   public let fahrenheit: Bool
+  /// Medium or Low once the sensor has settled on it, otherwise nil.
+  public let weakBattery: String?
   public static let group = "group.com.justincoleman.Dewpoint"
   public init(room: Room, fahrenheit: Bool) {
     title = room.title
     reading = room.latest
     self.fahrenheit = fahrenheit
+    weakBattery = room.weakBattery?.level
   }
 }
 

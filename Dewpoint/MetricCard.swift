@@ -308,6 +308,31 @@ struct TrendChart: View, Equatable {
   }
 }
 
+/// Shown until the sensor reports a good battery again.
+struct BatteryNotice: View {
+  let battery: BatteryRecord
+
+  var body: some View {
+    let low = battery.level == "Low"
+    Label {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(low ? "Replace the sensor’s batteries" : "Sensor battery getting low")
+          .font(.headline)
+        Text(
+          "\(low ? "Low" : "Half or less") since \(battery.since.formatted(date: .abbreviated, time: .omitted))"
+        )
+        .font(.subheadline).foregroundStyle(.secondary)
+      }
+    } icon: {
+      Image(systemName: low ? "battery.0percent" : "battery.25percent")
+        .foregroundStyle(Theme.temperature)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .cardStyle()
+    .accessibilityElement(children: .combine)
+  }
+}
+
 /// Whether readings are arriving, and the sensor's battery.
 struct SignalRow: View {
   let sample: Sample
@@ -328,6 +353,9 @@ struct SignalRow: View {
         .foregroundStyle(Theme.temperature)
       }
       Label("Battery \(sample.battery.lowercased())", systemImage: battery)
+        .foregroundStyle(
+          BatteryRecord.isWeak(sample.battery)
+            ? AnyShapeStyle(Theme.temperature) : AnyShapeStyle(.secondary))
     }
     .font(.subheadline)
     .foregroundStyle(.secondary)

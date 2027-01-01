@@ -18,6 +18,10 @@ Core Bluetooth passes the full manufacturer record. Bytes 1–2 are signed littl
 
 Dewpoint records nearby supported sensors while open, saving roughly one sample per minute per peripheral. Minute readings are kept for 24 hours. Each hour's low, high and average is kept permanently, in one small file per room, for the 7-day, 30-day and 1-year charts. Lines break where readings are missing. The dial labels a room dry below 30%, comfortable from 30% and damp from 60%, in line with the EPA's advice to stay below 60%. A saved room remains on the phone when out of range. Widgets display a timestamped snapshot of the selected room. iOS controls refresh timing. There is no background logging, alarm, remote access or Live Activity in this build.
 
+## Battery reminders
+
+Sensors broadcast three battery levels: good, medium (about half) and low. Dewpoint warns from medium, once five readings in a row agree, in the app and on the widget. It has not yet been seen on a TP350S whose battery was actually low. Reminders are set per sensor in Settings. iOS delivers them while Dewpoint is closed, but Dewpoint only hears the sensor while it is open nearby. So a reminder also arrives when a sensor has not been heard for one, three or seven days, whether its battery died or Dewpoint just was not opened.
+
 ## Download a day of history (experimental)
 
 Similar models use different protocols even when their live broadcasts match. This build implements two. On a TP350S, live readings work and Classic returns only live readings, as documented for the TP357S. S-series downloads work on the same TP350S, checked with about an hour of history. A full 24 hours has not been checked yet.

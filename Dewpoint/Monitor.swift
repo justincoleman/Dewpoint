@@ -7,6 +7,7 @@ import WidgetKit
 @MainActor @Observable
 final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   let sync = HistorySession()
+  let reminders = Reminders()
   private var central: CBCentralManager?
   private var active = false
   private var lastSave = Date.distantPast
@@ -144,15 +145,30 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     diagnostics[String(key)] =
       (value == nil ? "Unrecognized  " : "")
       + data.map { String(format: "%02X", $0) }.joined(separator: " ")
+      + "\nAdvertised services: "
+      + ((advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID])?
+        .map(\.uuidString).joined(separator: ", ") ?? "none")
     guard let value else { return }
     if let index = rooms.firstIndex(where: { $0.id == id }) {
+      let battery = rooms[index].battery?.level
       rooms[index].receive(value)
+      reminders.update(rooms[index], force: rooms[index].battery?.level != battery)
     } else {
       rooms.append(Room(id: id, name: name, sample: value))
       if selected == nil { selected = id }
     }
     save()
     fillIfNeeded(id)
+  }
+
+  /// Turning reminders on asks for permission to send notifications.
+  func setReminder(days: Int?, for id: UUID) async {
+    guard !previewMode else { return }
+    if days != nil { guard await reminders.allow() else { return } }
+    guard let index = rooms.firstIndex(where: { $0.id == id }) else { return }
+    rooms[index].remindAfterDays = days
+    save(force: true)
+    reminders.update(rooms[index], force: true)
   }
 
   func setAutoFill(_ enabled: Bool, for id: UUID) {
@@ -215,6 +231,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     guard alias != rooms[index].alias else { return }
     rooms[index].alias = alias
     save(force: true)
+    if rooms[index].remindAfterDays != nil { reminders.update(rooms[index], force: true) }
   }
 
   func save(force: Bool = false) {

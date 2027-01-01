@@ -174,6 +174,9 @@ struct Dashboard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
     }
+    if let battery = monitor.room?.weakBattery {
+      BatteryNotice(battery: battery)
+    }
     if monitor.sync.busy && !monitor.sync.automatic || !monitor.sync.preview.isEmpty {
       Button {
         showingSettings = true

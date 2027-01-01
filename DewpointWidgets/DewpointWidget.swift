@@ -35,7 +35,15 @@ struct Card: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
       if let s = entry.snapshot {
-        Text(s.title).font(.caption.bold()).lineLimit(1)
+        HStack(spacing: 4) {
+          Text(s.title).lineLimit(1)
+          if let level = s.weakBattery {
+            Image(systemName: level == "Low" ? "battery.0percent" : "battery.25percent")
+              .foregroundStyle(.orange)
+              .accessibilityLabel("Battery \(level.lowercased())")
+          }
+        }
+        .font(.caption.bold())
         HStack {
           ReadingLabel(sample: s.reading).foregroundStyle(.teal)
           if family == .accessoryRectangular { Text(s.reading.temperature(s.fahrenheit)) }
