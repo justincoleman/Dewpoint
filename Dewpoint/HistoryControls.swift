@@ -10,6 +10,21 @@ struct HistoryControls: View {
   private var sync: HistorySession { monitor.sync }
 
   var body: some View {
+    if HistoryMode(sensorName: room.name) == .seriesS {
+      Section {
+        Toggle(
+          "Fill gaps automatically",
+          isOn: Binding(
+            get: { monitor.rooms.first { $0.id == room.id }?.autoFill == true },
+            set: { monitor.setAutoFill($0, for: room.id) })
+        )
+        .disabled(monitor.storageError != nil || monitor.previewMode)
+      } footer: {
+        Text(
+          "When you open Dewpoint after a break, it adds what the sensor recorded in the last 24 hours. This sets the sensor’s clock to your phone’s time. Turn it on only for your own sensor."
+        )
+      }
+    }
     Section {
       if sync.busy {
         ProgressView(sync.message)

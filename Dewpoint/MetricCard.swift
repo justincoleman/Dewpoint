@@ -312,10 +312,13 @@ struct TrendChart: View, Equatable {
 struct SignalRow: View {
   let sample: Sample
   let isLive: Bool
+  var isFilling = false
 
   var body: some View {
     HStack(spacing: 18) {
-      if isLive {
+      if isFilling {
+        Label("Filling gaps", systemImage: "arrow.down.circle")
+      } else if isLive {
         Label("Live", systemImage: "dot.radiowaves.left.and.right")
       } else {
         Label(

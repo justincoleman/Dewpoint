@@ -18,20 +18,25 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
   @ObservationIgnored private var transfer: DayTransfer?
   private var remainingServices = 0
   private var mode = HistoryMode.classic
+  /// Receives the readings of a download nobody asked for by hand, instead of a preview.
+  @ObservationIgnored private var completion: (([Sample]) -> Void)?
+  private(set) var automatic = false
   private(set) var target: UUID?
   private(set) var busy = false
   private(set) var message = ""
   private(set) var trace = ""
   private(set) var preview = [Sample]()
 
-  func start(_ room: Room, mode: HistoryMode) {
+  func start(_ room: Room, mode: HistoryMode, completion: (([Sample]) -> Void)? = nil) {
     guard !busy else { return }
+    self.completion = completion
+    automatic = completion != nil
     target = room.id
     self.mode = mode
     preview = []
     busy = true
     message = "Connecting to \(room.title)…"
-    trace = "\(room.name) · \(mode.rawValue)"
+    trace = "\(room.name) · \(mode.rawValue)" + (automatic ? " · Automatic" : "")
     manager = CBCentralManager(delegate: self, queue: .main)
     deadline = Task { [weak self] in
       do { try await Task.sleep(for: .seconds(45)) } catch { return }
@@ -39,7 +44,9 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
       let ignored = self.transfer?.progress == 0
       let other = self.mode == .classic ? HistoryMode.seriesS : .classic
       self.finish(
-        ignored
+        self.automatic
+          ? "Couldn’t fill gaps this time. Dewpoint tries again when you next open it."
+          : ignored
           ? "No history came back, so nothing was saved. Try \(other.rawValue)."
           : "Timed out. No data saved. Move closer, close other sensor apps and retry.")
     }
@@ -48,6 +55,8 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
   func finish(_ status: String) {
     if let transfer { trace += "\n" + transfer.summary + "\n" + status }
     busy = false
+    automatic = false
+    completion = nil
     deadline?.cancel()
     sender?.cancel()
     manager?.delegate = nil
@@ -58,6 +67,12 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
     reader = nil
     writer = nil
     transfer = nil
+    message = status
+  }
+
+  /// Offers readings for review.
+  func propose(_ samples: [Sample], _ status: String) {
+    preview = samples
     message = status
   }
 
@@ -176,6 +191,10 @@ final class HistorySession: NSObject, @preconcurrency CBCentralManagerDelegate, 
     guard transfer != nil else { return }
     do {
       if let samples = try transfer?.accept(Array(data)) {
+        if let completion {
+          finish("")
+          return completion(samples)
+        }
         preview = samples
         finish("Received \(samples.count) readings. Review before saving.")
       } else if let n = transfer?.progress, n > 0 {

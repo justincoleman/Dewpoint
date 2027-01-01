@@ -12,6 +12,8 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
   private var lastSave = Date.distantPast
   private var lastWidget = Date.distantPast
   private var lastPacket: [UUID: Date] = [:]
+  /// Automatic fills that haven't succeeded, so a failure isn't repeated every few seconds.
+  private var fillAttempts: [UUID: Date] = [:]
   var status = "Starting Bluetooth…"
   private var blocked = false
   /// Something the person needs to fix before readings can arrive or be saved.
@@ -93,12 +95,15 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
     guard !previewMode else { return }
     active = enabled
     if enabled {
+      fillAttempts = fillAttempts.filter { Date().timeIntervalSince($0.value) < 600 }
       if let central {
         centralManagerDidUpdateState(central)
       } else {
         central = CBCentralManager(delegate: self, queue: .main)
       }
     } else {
+      // Leaving isn't a failure, so the next visit may try again at once.
+      if sync.automatic, let target = sync.target { fillAttempts[target] = nil }
       if sync.busy { sync.clear("Download cancelled when Dewpoint left the foreground.") }
       central?.stopScan()
       save(force: true)
@@ -147,15 +152,48 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
       if selected == nil { selected = id }
     }
     save()
+    fillIfNeeded(id)
+  }
+
+  func setAutoFill(_ enabled: Bool, for id: UUID) {
+    guard let index = rooms.firstIndex(where: { $0.id == id }) else { return }
+    rooms[index].autoFill = enabled
+    fillAttempts[id] = nil
+    save(force: true)
+  }
+
+  /// Fetches what the sensor recorded while Dewpoint was closed. Runs right after a
+  /// live reading, when the sensor is known to be in range.
+  private func fillIfNeeded(_ id: UUID) {
+    guard !sync.busy, sync.preview.isEmpty, storageError == nil, fillAttempts[id] == nil,
+      let room = rooms.first(where: { $0.id == id }), room.autoFill == true,
+      HistoryMode(sensorName: room.name) == .seriesS, room.needsFill(at: .now)
+    else { return }
+    fillAttempts[id] = .now
+    sync.start(room, mode: .seriesS) { [weak self] samples in
+      guard let self, let room = self.rooms.first(where: { $0.id == id }) else { return }
+      if room.agrees(with: samples) {
+        self.add(samples, to: id)
+        if self.storageError == nil { self.fillAttempts[id] = nil }
+      } else if id == self.room?.id {
+        self.sync.propose(
+          samples, "Downloaded readings don’t match the live ones. Review before saving.")
+      }
+    }
   }
 
   func importPreview() {
-    guard !previewMode else { return }
-    guard storageError == nil, let id = sync.target, id == room?.id,
-      let index = rooms.firstIndex(where: { $0.id == id }), !sync.preview.isEmpty
+    guard !previewMode, storageError == nil, let id = sync.target, id == room?.id,
+      !sync.preview.isEmpty
     else { return }
+    add(sync.preview, to: id)
+  }
+
+  private func add(_ samples: [Sample], to id: UUID) {
+    guard let index = rooms.firstIndex(where: { $0.id == id }) else { return }
     var updated = rooms
-    let count = updated[index].fillGaps(sync.preview, now: .now)
+    let count = updated[index].fillGaps(samples, now: .now)
+    updated[index].filledThrough = .now
     do {
       try JSONEncoder().encode(updated).write(to: file, options: .atomic)
       rooms = updated
@@ -166,7 +204,7 @@ final class Monitor: NSObject, @preconcurrency CBCentralManagerDelegate {
 
   func select(_ id: UUID?) {
     guard let id, id != room?.id else { return }
-    sync.clear()
+    if !sync.automatic { sync.clear() }
     selected = id
     save(force: true)
   }

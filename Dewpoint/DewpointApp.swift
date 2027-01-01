@@ -110,7 +110,9 @@ struct Dashboard: View {
       let isLive = clock.date.timeIntervalSince(room.latest.time) <= 90
       VStack(spacing: 2) {
         HumidityDial(sample: room.latest, isLive: isLive).frame(maxWidth: dial)
-        SignalRow(sample: room.latest, isLive: isLive)
+        SignalRow(
+          sample: room.latest, isLive: isLive,
+          isFilling: monitor.sync.automatic && monitor.sync.target == room.id)
       }
     }
     .padding(.vertical, 4)
@@ -172,7 +174,7 @@ struct Dashboard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
     }
-    if monitor.sync.busy || !monitor.sync.preview.isEmpty {
+    if monitor.sync.busy && !monitor.sync.automatic || !monitor.sync.preview.isEmpty {
       Button {
         showingSettings = true
       } label: {

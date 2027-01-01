@@ -45,6 +45,11 @@ public struct Room: Identifiable, Codable, Sendable {
   public var title: String { alias.isEmpty ? name : alias }
   public private(set) var latest: Sample
   public private(set) var history: [Sample]
+  /// Set by the person for their own sensor, because filling sets its clock.
+  /// Both are optional so that files saved by earlier versions still load.
+  public var autoFill: Bool?
+  /// When the sensor's stored readings were last added.
+  public var filledThrough: Date?
   public init(id: UUID, name: String, sample: Sample) {
     self.id = id
     self.name = name
