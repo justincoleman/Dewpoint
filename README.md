@@ -24,7 +24,7 @@ Insights turns the hourly history into a damp summary, a mold guide, a compariso
 
 Alerts for damp, dry, cold and sudden changes appear on the dashboard when Dewpoint opens, including for hours filled in from the sensor. They are not sent as notifications.
 
-Outdoor weather is off until you search for a town. It uses WeatherKit, which needs the WeatherKit capability on your own App ID, and sends the town's position rounded to a tenth of a degree. It compares dew points to say whether airing out would dry the room.
+Outdoor weather is off until you search for a town. It uses WeatherKit, which has to be on for your own App ID under both App Capabilities and App Services on developer.apple.com, and sends the town's position rounded to a tenth of a degree. It compares dew points to say whether airing out would dry the room.
 
 Backup and export saves everything as one JSON file, or the hourly history as CSV. Restoring a backup adds what is missing. iOS gives a sensor a different identifier on each phone, so a backup restored on another phone keeps its history but may list the same sensor again as a new room. Removing a sensor deletes its history and ignores its broadcasts until you allow it again.
 
